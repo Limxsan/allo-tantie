@@ -1,0 +1,56 @@
+# Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
+# Schéma vérifié par server/engine/donnees.py : un champ manquant bloque le démarrage.
+# relu_par: null = fiche de démonstration non relue (refusée en mode production).
+id: J-01
+id_fiche_projet: J-01
+titre: Mon mari me frappe
+theme: droits
+cas_demo: 1
+danger: false
+gravite: 3
+selection_par_texte: true
+phrase_confirmation: P-CONF-J01
+texte_fr: Ce n'est pas normal et ce n'est pas votre faute. En Côte d'Ivoire, la loi interdit les violences contre les femmes, même dans le mariage. Vous pouvez demander au juge une ordonnance de protection, porter plainte, ou parler d'abord à une conseillère. Vous n'êtes pas obligée de tout décider aujourd'hui. Tapez 1 pour savoir comment le juge peut vous protéger, tapez 0 pour parler à une conseillère.
+sous_titre_dioula_fr: null
+exemples:
+- Mon mari me tape
+- Il me bat quand il rentre
+- Mon homme me frappe devant les enfants
+- Est-ce normal qu'il me frappe ?
+- Chaque fois qu'il est fâché il lève la main sur moi
+- Il m'a donné des gifles hier
+- Mon mari me cogne
+- Est-ce que la loi peut m'aider si mon mari me frappe ?
+- Ma belle-famille dit que c'est normal qu'il me corrige
+- Il me frappe depuis des années
+- On s'est disputés et il m'a tapée
+mots_cles:
+- bat
+- battre
+- cogne
+- corrige
+- corriger
+- couple
+- coups
+- dispute
+- frapper
+- fâché
+- gifle
+- homme
+- lever la main
+- loi
+- maison
+- mari
+- taper
+- tapée
+mots_cles_dioula: []
+source: Loi n° 2021-894 du 21 décembre 2021
+date_redaction: 2026-11-29
+date_revue: null
+relu_par: null
+action: menu
+menu:
+  '1': J-02
+  '0': transfert
+audio_fr: audio/J-01_fr.mp3
+audio_dioula: audio/J-01_dioula.mp3

@@ -1,0 +1,310 @@
+"""Étape 1 : chargement et validation des fiches, des phrases, des mots-clés et des scénarios."""
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from scripts.import_fiches import lire_phrases_script
+from server.engine.donnees import (
+    CHAMPS_FICHE,
+    CODES_PHRASES,
+    RACINE,
+    ErreurDonnees,
+    charger_base,
+    charger_fiches,
+    charger_mots_cles,
+    charger_phrases,
+    charger_scenarios,
+)
+
+DATA = RACINE / "data"
+
+
+def fiche_brute(id_fiche: str) -> dict:
+    """Le contenu YAML d'une vraie fiche, pour fabriquer des fiches cassées."""
+    return yaml.safe_load((DATA / "fiches" / f"{id_fiche}.yaml").read_text(encoding="utf-8"))
+
+
+def ecrire_yaml(chemin: Path, contenu: object) -> Path:
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(yaml.safe_dump(contenu, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return chemin
+
+
+def copie_de_data(tmp_path: Path) -> Path:
+    """Une copie du dossier data/ qu'un test peut abîmer sans toucher au vrai."""
+    return Path(shutil.copytree(DATA, tmp_path / "data", ignore=shutil.ignore_patterns("cache")))
+
+
+# ---------------------------------------------------------------- les vraies données
+
+def test_les_6_fiches_de_demo_se_chargent(base):
+    assert set(base.fiches) == {"J-01", "J-02", "J-04", "A-01", "U-01", "X-00"}
+
+
+def test_lien_avec_la_numerotation_de_la_fiche_projet(base):
+    assert base.fiches["J-04"].id_fiche_projet == "J-08"
+    assert base.fiches["A-01"].id_fiche_projet == "J-06"
+    assert base.fiches["U-01"].id_fiche_projet is None
+
+
+def test_aucune_fiche_n_est_marquee_relue_pour_l_instant(base):
+    assert all(f.relu_par is None and not f.relue for f in base.fiches.values())
+
+
+def test_seules_les_3_fiches_de_cas_sont_choisies_par_le_texte(base):
+    # U-01 : touche 9 ou mot-clé seulement. J-02 : touche 1 après J-01. X-00 : fiche de secours.
+    assert {f.id for f in base.fiches.values() if f.selection_par_texte} == {"J-01", "J-04", "A-01"}
+
+
+def test_u01_est_la_seule_fiche_de_danger(base):
+    assert [f.id for f in base.fiches.values() if f.danger] == ["U-01"]
+    assert base.fiches["U-01"].action == "transfert_urgent"
+
+
+def test_ordre_de_gravite_pour_les_cas_mixtes(base):
+    g = {i: base.fiches[i].gravite for i in ("U-01", "J-01", "A-01", "J-04")}
+    assert g["U-01"] > g["J-01"] > g["A-01"] > g["J-04"]
+
+
+def test_apres_j01_la_touche_1_mene_a_j02(base):
+    assert base.fiches["J-01"].menu == {"1": "J-02", "0": "transfert"}
+
+
+def test_textes_identiques_au_json_d_origine(base):
+    sources = json.loads((RACINE / "fiches_demo.json").read_text(encoding="utf-8"))
+    assert len(sources) == len(base.fiches)
+    for s in sources:
+        f = base.fiches[s["id"]]
+        assert f.texte_fr == s["reponse_fr"], s["id"]
+        assert list(f.exemples) == s["exemples"], s["id"]
+        assert list(f.mots_cles) == s["mots_cles"], s["id"]
+        assert f.source == s["source"], s["id"]
+        assert f.audio_dioula == f"audio/{s['audio']}", s["id"]
+
+
+def test_les_16_phrases_du_parcours_sont_la(base):
+    assert set(CODES_PHRASES) <= set(base.phrases)
+
+
+def test_phrases_mot_pour_mot_du_script_de_la_locutrice(base):
+    script = {p["code"]: p["texte_fr"] for p in lire_phrases_script()}
+    assert set(script) == set(base.phrases)
+    for code, texte in script.items():
+        assert base.phrases[code].texte_fr == texte, code
+
+
+def test_menu_de_secours_p_inc_2(base):
+    assert base.phrases["P-INC-2"].menu == {"1": "J-01", "2": "J-04", "3": "A-01", "0": "transfert"}
+
+
+def touches_annoncees(texte: str) -> set[str]:
+    """Les touches qu'un texte demande de taper : « Tape 1 pour oui, 2 pour non » -> {"1", "2"}.
+
+    On ne garde que les chiffres seuls : 116, 1308, 24 ou 18 ne sont pas des touches.
+    """
+    if not re.search(r"\btapez?\b", texte, re.IGNORECASE):
+        return set()
+    return set(re.findall(r"(?<!\d)\d(?!\d)", texte))
+
+
+def test_detecteur_de_touches_annoncees():
+    assert touches_annoncees("Tape 1 pour oui, 2 pour non.") == {"1", "2"}
+    assert touches_annoncees("appelle aussi le 116. Tape 0 pour lui parler.") == {"0"}
+    assert touches_annoncees("Le 1308 répond jour et nuit.") == set()
+
+
+def test_chaque_touche_annoncee_est_geree_et_inversement(base):
+    """Ce que l'audio dit de taper doit correspondre à ce que le moteur sait faire."""
+    globales = {"0", "9"}  # 0 = conseillère et 9 = danger marchent partout
+    textes = [(f.id, f.texte_fr, f.menu) for f in base.fiches.values()]
+    textes += [(p.code, p.texte_fr, p.menu) for p in base.phrases.values()]
+    for code, texte, menu in textes:
+        annoncees = touches_annoncees(texte)
+        assert annoncees <= set(menu) | globales, f"{code} annonce une touche non gérée"
+        assert set(menu) <= annoncees, f"{code} gère une touche que le texte n'annonce pas"
+
+
+def test_chemins_audio_suivent_la_convention(base):
+    for f in base.fiches.values():
+        assert f.audio_dioula == f"audio/{f.id}_dioula.mp3"
+        assert f.audio_fr == f"audio/{f.id}_fr.mp3"
+    for p in base.phrases.values():
+        assert p.audio_dioula == f"audio/{p.code}_dioula.mp3"
+
+
+# ---------------------------------------------------------------- fiches cassées : le chargement doit refuser
+
+@pytest.mark.parametrize("champ", list(CHAMPS_FICHE))
+def test_un_champ_manquant_fait_echouer_le_chargement(tmp_path, champ):
+    fiche = fiche_brute("J-04")
+    del fiche[champ]
+    ecrire_yaml(tmp_path / "fiches" / "J-04.yaml", fiche)
+    with pytest.raises(ErreurDonnees, match=f"champ obligatoire manquant : {champ}"):
+        charger_fiches(tmp_path / "fiches")
+
+
+@pytest.mark.parametrize(
+    "modification, message",
+    [
+        ({"relu_pr": "Me X"}, "champ inconnu : relu_pr"),
+        ({"danger": "non"}, "danger a un mauvais type"),
+        ({"cas_demo": True}, "cas_demo a un mauvais type"),
+        ({"theme": "famille"}, "theme inconnu : famille"),
+        ({"action": "lire"}, "action inconnue : lire"),
+        ({"danger": True}, "danger: true va toujours avec action: transfert_urgent"),
+        ({"texte_fr": "   "}, "texte_fr est vide"),
+        ({"exemples": ["ok", ""]}, "exemples doit être une liste de textes non vides"),
+        ({"menu": {"9": "transfert"}}, "la touche 9 est réservée"),
+        ({"menu": {"#": "transfert"}}, "la touche # est réservée"),
+        ({"menu": {1: "J-02"}}, "écrire la touche entre guillemets"),
+        ({"menu": {"0": "J-02"}}, "la touche 0 mène toujours à « transfert »"),
+        ({"audio_dioula": "../secret.mp3"}, "audio_dioula doit ressembler à audio/CODE_langue.mp3"),
+        ({"id": "j4"}, "id invalide : j4"),
+        ({"selection_par_texte": True, "exemples": []}, "doit avoir des exemples et une phrase_confirmation"),
+    ],
+)
+def test_une_fiche_mal_remplie_est_refusee(tmp_path, modification, message):
+    ecrire_yaml(tmp_path / "fiches" / "J-04.yaml", {**fiche_brute("J-04"), **modification})
+    with pytest.raises(ErreurDonnees, match=re.escape(message)):
+        charger_fiches(tmp_path / "fiches")
+
+
+def test_le_nom_du_fichier_doit_etre_l_id(tmp_path):
+    ecrire_yaml(tmp_path / "fiches" / "J-05.yaml", fiche_brute("J-04"))
+    with pytest.raises(ErreurDonnees, match="doit s'appeler J-04.yaml"):
+        charger_fiches(tmp_path / "fiches")
+
+
+def test_toutes_les_erreurs_sont_listees_en_une_fois(tmp_path):
+    a = fiche_brute("J-04")
+    del a["source"]
+    b = fiche_brute("A-01")
+    del b["titre"]
+    ecrire_yaml(tmp_path / "fiches" / "J-04.yaml", a)
+    ecrire_yaml(tmp_path / "fiches" / "A-01.yaml", b)
+    with pytest.raises(ErreurDonnees) as erreur:
+        charger_fiches(tmp_path / "fiches")
+    assert "J-04.yaml : champ obligatoire manquant : source" in str(erreur.value)
+    assert "A-01.yaml : champ obligatoire manquant : titre" in str(erreur.value)
+
+
+def test_dossier_sans_fiche_refuse(tmp_path):
+    (tmp_path / "vide").mkdir()
+    with pytest.raises(ErreurDonnees, match="aucune fiche"):
+        charger_fiches(tmp_path / "vide")
+
+
+def test_yaml_illisible_refuse_avec_le_nom_du_fichier(tmp_path):
+    (tmp_path / "fiches").mkdir()
+    (tmp_path / "fiches" / "J-04.yaml").write_text("id: [J-04\n", encoding="utf-8")
+    with pytest.raises(ErreurDonnees, match="J-04.yaml : YAML illisible"):
+        charger_fiches(tmp_path / "fiches")
+
+
+# ---------------------------------------------------------------- cohérence entre fichiers
+
+def test_menu_vers_une_fiche_inconnue_refuse(tmp_path):
+    data = copie_de_data(tmp_path)
+    ecrire_yaml(data / "fiches" / "J-01.yaml", {**fiche_brute("J-01"), "menu": {"1": "J-99", "0": "transfert"}})
+    with pytest.raises(ErreurDonnees, match="mène à une fiche inconnue : J-99"):
+        charger_base(data)
+
+
+def test_fiche_de_garde_fou_absente_refuse(tmp_path):
+    data = copie_de_data(tmp_path)
+    (data / "fiches" / "U-01.yaml").unlink()
+    with pytest.raises(ErreurDonnees, match="fiche obligatoire absente : U-01"):
+        charger_base(data)
+
+
+def test_phrase_manquante_refuse(tmp_path):
+    data = copie_de_data(tmp_path)
+    contenu = yaml.safe_load((data / "phrases.yaml").read_text(encoding="utf-8"))
+    contenu["phrases"] = [p for p in contenu["phrases"] if p["code"] != "P-SORTIE"]
+    ecrire_yaml(data / "phrases.yaml", contenu)
+    with pytest.raises(ErreurDonnees, match="phrases manquantes : P-SORTIE"):
+        charger_phrases(data / "phrases.yaml")
+
+
+def test_liste_de_danger_francaise_vide_refuse(tmp_path):
+    data = copie_de_data(tmp_path)
+    (data / "danger_keywords_fr.txt").write_text("# rien\n", encoding="utf-8")
+    with pytest.raises(ErreurDonnees, match="danger_keywords_fr.txt est vide"):
+        charger_base(data)
+
+
+# ---------------------------------------------------------------- mots-clés de danger
+
+def test_mots_cles_de_danger_francais(base):
+    assert "ce soir" in base.danger_fr  # nécessaire pour la démo « il revient ce soir »
+    assert not any(m.startswith("#") for m in base.danger_fr)
+
+
+def test_liste_dioula_vide_pour_l_instant_mais_chargee(base):
+    assert base.danger_dioula == ()
+
+
+def test_fichier_de_mots_cles_absent_refuse(tmp_path):
+    with pytest.raises(ErreurDonnees, match="fichier introuvable"):
+        charger_mots_cles(tmp_path / "absent.txt")
+
+
+# ---------------------------------------------------------------- scénarios de test
+
+def normaliser(texte: str) -> str:
+    return re.sub(r"[\s?!.,]+", " ", texte.casefold()).strip()
+
+
+@pytest.fixture(scope="module")
+def scenarios(base):
+    return charger_scenarios(fiches=base.fiches)
+
+
+def test_scenarios_se_chargent_et_visent_des_fiches_existantes(scenarios):
+    assert len(scenarios) >= 40
+
+
+def test_toutes_les_phrases_de_tests_demo_sont_dans_le_jeu_mesure(scenarios):
+    source = json.loads((RACINE / "tests_demo.json").read_text(encoding="utf-8"))
+    attendus = {"J-01": "J-01", "J-04": "J-04", "A-01": "A-01", "U-01_garde_fou": "U-01", "hors_sujet_attendu_X-00": "X-00"}
+    par_question = {s.question: s for s in scenarios}
+    for cle, attendu in attendus.items():
+        for question in source[cle]:
+            s = par_question[question]
+            assert (s.attendu, s.jeu) == (attendu, "mesure"), question
+
+
+def test_aucun_scenario_ne_recopie_un_exemple_de_fiche(base, scenarios):
+    exemples = {normaliser(e) for f in base.fiches.values() for e in f.exemples}
+    recopies = [s.id for s in scenarios if normaliser(s.question) in exemples]
+    assert recopies == []
+
+
+def test_chaque_jeu_couvre_les_3_cas_le_danger_et_le_hors_sujet(scenarios):
+    for jeu in ("reglage", "mesure"):
+        couverts = {s.attendu for s in scenarios if s.jeu == jeu}
+        assert {"J-01", "J-04", "A-01", "U-01", "X-00"} <= couverts, jeu
+
+
+def test_les_scenarios_exterieurs_servent_seulement_a_mesurer(scenarios):
+    assert all(s.jeu == "mesure" for s in scenarios if s.auteur == "externe")
+
+
+def test_scenario_mal_rempli_refuse(tmp_path, base):
+    fichier = ecrire_yaml(
+        tmp_path / "scenarios.yaml",
+        {"scenarios": [
+            {"id": "S-001", "langue": "fr", "question": "Q1", "attendu": "J-99", "type": "droits", "auteur": "equipe", "jeu": "mesure"},
+            {"id": "S-001", "langue": "fr", "question": "Q2", "attendu": "J-01", "type": "droits", "auteur": "equipe", "jeu": "test"},
+        ]},
+    )
+    with pytest.raises(ErreurDonnees) as erreur:
+        charger_scenarios(fichier, fiches=base.fiches)
+    assert "fiche attendue inconnue : J-99" in str(erreur.value)
+    assert "id en double" in str(erreur.value)
+    assert "jeu inconnu : test" in str(erreur.value)

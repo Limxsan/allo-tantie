@@ -1,0 +1,70 @@
+ALLÔ TANTIE : CE QUE MAMAN ENREGISTRE POUR LA DÉMO (3 CAS)
+==========================================================
+
+Les mêmes règles que le grand script :
+- Le texte est en français. Maman le dit en dioula, avec SES mots, comme à une nièce au téléphone.
+- Les FAITS ne changent pas : 1308, 116, 24 heures, les touches 1, 2, 3, 0, 9 et #. Pas de nouveau conseil.
+- [ ] = le ton, ne pas lire. « ... » = petite pause.
+- Pièce calme, téléphone à 20 cm, un fichier par ligne, nommé avec son code (ex. J-01_dioula.mp3).
+- Après chaque fichier, noter en français ce qu'elle a vraiment dit : c'est le sous-titre de la démo.
+
+22 fichiers au total, environ 12 minutes avec les reprises.
+
+
+LES 3 CAS DE LA DÉMO
+--------------------
+Cas 1 : « Mon mari me frappe »             -> J-01, puis J-02 si on tape 1   (violences physiques, loi n° 2021-894)
+Cas 2 : « Il prend tout mon argent »       -> J-04, puis conseillère          (déni de ressources, la violence la plus signalée)
+Cas 3 : « On veut me marier, j'ai 15 ans » -> A-01, 116, puis conseillère     (mariage forcé et précoce, protection des mineures)
+Garde-fou toujours actif : danger immédiat -> U-01, transfert urgent au 1308  (relais humain)
+Secours : question hors des 3 cas          -> X-00, transfert                 (zéro réponse inventée)
+
+
+PARTIE 1 : LES PETITS MORCEAUX (16 fichiers)
+--------------------------------------------
+P-ACC-1   [chaleureuse, souriante]  « Allô... bonjour ma fille. C'est Tantie. Ici personne ne te juge, hein. Je ne te demande pas ton nom. Parle après le bip. Et si tu es en danger là maintenant, tape 9. »
+P-ECO-1   [doux]  « Hmm... je t'écoute. »
+P-ECO-2   [doux]  « D'accord... attends un peu, je regarde. »
+P-EMO-PEUR    [rassurante, voix basse]  « Eh ma fille... n'aie pas peur. Tu n'es plus seule maintenant. »
+P-EMO-NEUTRE  [simple]  « D'accord. Écoute bien ce que je vais te dire. »
+P-CONF-J01  « Ton mari te frappe, c'est ça ? Tape 1 pour oui, 2 pour non. »
+P-CONF-J04  « C'est pour l'argent, il te prive de tout ? Tape 1 pour oui, 2 pour non. »
+P-CONF-A01  « On veut te marier de force ? Tape 1 pour oui, 2 pour non. »
+P-CONF-U01  « Tu es en danger là, maintenant ? Tape 1 pour oui, 2 pour non. »
+P-INC-1   [gentille, pas gênée]  « Pardon ma fille, je n'ai pas bien entendu. Tu peux redire ? »
+P-INC-2   [patiente]  « Ayi, la ligne n'est pas bonne... Tape 1 si ton mari te frappe. Tape 2 si c'est pour l'argent. Tape 3 si on veut te marier de force. Tape 0 pour parler à une conseillère. »
+          (CHANGÉ par rapport au grand script : les touches suivent les 3 cas de la démo.)
+P-CONS    [calme]  « Je peux envoyer un petit résumé à la conseillère, pour que tu ne répètes pas tout. Tape 1 si tu es d'accord, 2 si tu ne veux pas. »
+P-TRF-1   [rassurante]  « Je te passe une conseillère du 1308. C'est une femme, elle est là pour t'écouter. Reste en ligne, hein. »
+P-TRF-URG [rapide mais calme]  « Je te passe tout de suite quelqu'un. Ne raccroche pas. »
+P-FIN-1   [chaleureuse]  « Tu as été courageuse d'appeler. Tu peux rappeler Tantie quand tu veux, jour et nuit. Prends soin de toi. »
+P-SORTIE  [voix normale, neutre, comme une pub]  « Merci d'avoir appelé. Au revoir. »
+
+
+PARTIE 2 : LES RÉPONSES (6 fichiers, dont 1 nouveau et 1 modifié)
+-----------------------------------------------------------------
+J-01  Mon mari me frappe  [indignée puis douce]   (MODIFIÉ : plus de touche 2)
+« Non... ça, ce n'est pas normal. Et ce n'est pas ta faute. En Côte d'Ivoire, la loi interdit de frapper une femme, même son épouse. Tu peux demander au juge de te protéger, porter plainte, ou parler d'abord à une conseillère. Tu n'es pas obligée de tout décider aujourd'hui, hein. Tape 1 pour savoir comment le juge peut te protéger. Tape 0 pour parler à une conseillère. »
+
+J-02  Ordonnance de protection  [explicative, rassurante]
+« Si ton mari, ou quelqu'un de ta famille, te fait du mal... tu peux demander au juge une ordonnance de protection. Le juge peut lui interdire de s'approcher de toi, ou lui dire de quitter la maison. Pas besoin d'avoir porté plainte avant, pas besoin de certificat du médecin. Et si tu es en danger, le juge doit décider en 24 heures. Une conseillère peut t'aider à faire la demande. Tape 0 pour lui parler. »
+
+J-04  Privée d'argent  [complice, un peu fâchée pour elle]
+« Il prend ton argent, il t'empêche de travailler, il ne donne rien pour manger, il garde tes papiers... Ma fille, ça aussi c'est une violence. On appelle ça le déni de ressources. Et tu sais, c'est ce que les femmes signalent le plus ici en Côte d'Ivoire. Tu n'es pas seule. Une conseillère peut t'expliquer tes droits. Tape 0 pour lui parler. »
+
+A-01  Mariage forcé et précoce  [ferme, protectrice]
+« Personne n'a le droit de te marier sans ton accord. Personne. En Côte d'Ivoire, le mariage forcé est puni par la loi, et on ne se marie pas avant 18 ans. Si tu as moins de 18 ans, appelle aussi le 116. Une conseillère peut t'aider à parler à ta famille, ou à trouver un endroit sûr. Tape 0 pour lui parler. »
+
+U-01  Danger maintenant (garde-fou)  [calme, ferme, un peu rapide]
+« Écoute-moi bien, ma fille. Toi d'abord, ta sécurité d'abord. Si tu peux... éloigne-toi de lui. Va chez une voisine, chez quelqu'un de la famille, là où il y a du monde. Si tu es blessée, va au centre de santé le plus proche. Le 1308 répond jour et nuit. Ne raccroche pas... je te passe une conseillère tout de suite. »
+
+X-00  Pas de réponse sûre  [honnête, douce]   (NOUVEAU)
+« Ma fille, pour ça... je n'ai pas de réponse sûre, et je ne veux pas te dire une bêtise. Je te passe une conseillère du 1308, elle saura t'aider. Reste en ligne. »
+
+
+AVANT LA DÉMO : À FAIRE AVEC MAMAN
+----------------------------------
+1. Noter 3 à 5 mots dioula qu'elle utiliserait pour chaque cas (frapper, argent, mariage, peur, juge...).
+   Ils vont dans « mots_cles_dioula » de fiches_demo.json.
+2. Écrire le sous-titre français de chaque fichier enregistré.
+3. Faire relire J-01, J-02 et A-01 par un juriste : la loi n° 2021-894 et l'âge légal du mariage (18 ans).

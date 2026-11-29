@@ -1,0 +1,17 @@
+# Secrets : jamais dans git (.env.example sert de modèle)
+.env
+
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Modèle d'embeddings (environ 490 Mo) : se récupère avec scripts/telecharger_modele.py
+models/
+
+# Cache des embeddings des fiches (recalculé automatiquement)
+data/cache/
+
+# Document de travail interne de l'équipe (noms, planning) : ne pas publier
+Allo_Tantie_Fiche_Projet_Complete.pdf

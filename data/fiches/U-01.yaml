@@ -1,0 +1,64 @@
+# Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
+# Schéma vérifié par server/engine/donnees.py : un champ manquant bloque le démarrage.
+# relu_par: null = fiche de démonstration non relue (refusée en mode production).
+id: U-01
+id_fiche_projet: null
+titre: Je suis en danger maintenant
+theme: urgence
+cas_demo: 0
+danger: true
+gravite: 4
+selection_par_texte: false
+phrase_confirmation: P-CONF-U01
+texte_fr: 'Vous avez bien fait d''appeler. Votre sécurité passe en premier. Si vous pouvez, éloignez-vous de cette personne : allez chez une voisine, chez de la famille ou dans un endroit où il y a du monde. Si vous êtes blessée, allez au centre de santé le plus proche. Le 1308 vous répond jour et nuit. Restez en ligne, je vous passe tout de suite une conseillère.'
+sous_titre_dioula_fr: null
+exemples:
+- Il va revenir, j'ai peur
+- Mon mari veut me tuer
+- Il est devant la porte
+- Je me suis enfermée dans la chambre
+- Aidez-moi, il me frappe
+- Il revient ce soir et il a dit qu'il allait me finir
+- Il a pris un couteau
+- Je saigne, il m'a blessée
+- Il me cherche, je suis cachée chez la voisine
+- Il a bu et il casse tout à la maison
+- Venez vite s'il vous plaît
+- Il m'a dit que cette nuit je vais voir
+- J'ai très peur pour ma vie
+- Il tape la porte, il veut entrer
+mots_cles:
+- aide
+- blessée
+- bu
+- cacher
+- cachée
+- casse
+- ce soir
+- cherche
+- couteau
+- danger
+- enfermée
+- entrer
+- finir
+- frapper
+- maintenant
+- nuit
+- peur
+- porte
+- revenir
+- saigne
+- sang
+- tuer
+- vie
+- vite
+mots_cles_dioula: []
+source: Ligne nationale VBG 1308, MFFE
+date_redaction: 2026-11-29
+date_revue: null
+relu_par: null
+action: transfert_urgent
+menu: {}
+audio_fr: audio/U-01_fr.mp3
+audio_dioula: audio/U-01_dioula.mp3
+note: 'Garde-fou, pas un cas de démo : toujours actif si un danger immédiat est détecté (touche 9 ou mot-clé de danger).'
