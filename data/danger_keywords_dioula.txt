@@ -1,0 +1,4 @@
+# Mots-clés de danger immédiat en dioula. Un mot ou groupe de mots par ligne.
+# VIDE pour l'instant : à remplir avec la locutrice, avec les mots qu'elle dirait vraiment
+# (tuer, couteau, il revient, j'ai peur, au secours...).
+# Tant qu'il est vide, le danger en dioula passe par la touche 9 (annoncée dans P-ACC-1).

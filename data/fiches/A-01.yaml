@@ -1,0 +1,57 @@
+# Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
+# Schéma vérifié par server/engine/donnees.py : un champ manquant bloque le démarrage.
+# relu_par: null = fiche de démonstration non relue (refusée en mode production).
+id: A-01
+id_fiche_projet: J-06
+titre: Le mariage forcé et précoce
+theme: droits
+cas_demo: 3
+danger: false
+gravite: 2
+selection_par_texte: true
+phrase_confirmation: P-CONF-A01
+texte_fr: 'Personne n''a le droit de vous marier sans votre accord. En Côte d''Ivoire, le mariage forcé est puni par la loi, et on ne peut pas se marier avant 18 ans. Si vous avez moins de 18 ans, appelez aussi le 116. Une conseillère peut vous aider à parler à votre famille ou à trouver un endroit sûr : tapez 0 pour lui parler.'
+sous_titre_dioula_fr: null
+exemples:
+- Mes parents veulent me marier de force
+- On veut me donner à un vieux
+- Je ne veux pas de ce mariage
+- On veut marier ma fille à 15 ans
+- Mon père a déjà pris la dot, je dois partir chez lui
+- On veut que j'arrête l'école pour me marier
+- J'ai 16 ans et on m'envoie au village pour le mariage
+- Ma tante dit que je dois épouser son ami
+- On veut marier ma petite sœur pendant les vacances
+- Ils disent que c'est la coutume, je n'ai pas le choix
+- On m'a mariée à 14 ans, je peux faire quoi ?
+mots_cles:
+- accord
+- ans
+- choix
+- coutume
+- dot
+- fiancé
+- force
+- jeune
+- mari
+- mariage
+- marier
+- mariée
+- parents
+- précoce
+- vacances
+- vieux
+- village
+- école
+- épouser
+mots_cles_dioula: []
+source: Code pénal ivoirien ; loi sur le mariage de 2019 ; ligne 116
+date_redaction: 2026-11-29
+date_revue: null
+relu_par: null
+action: menu
+menu:
+  '0': transfert
+audio_fr: audio/A-01_fr.mp3
+audio_dioula: audio/A-01_dioula.mp3
+a_verifier: 'Faire confirmer par un juriste : l''âge légal du mariage (18 ans) et la référence exacte de la loi de 2019 et du Code pénal.'

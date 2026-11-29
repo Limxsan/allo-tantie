@@ -1,0 +1,37 @@
+{
+  "note": "Phrases de test DIFFÉRENTES des exemples des fiches. À faire relire ou compléter par des personnes extérieures à l'équipe.",
+  "J-01": [
+    "Mon époux me bat pour rien",
+    "Il me frappe quand il n'est pas content du repas",
+    "C'est grave si mon mari me donne des coups ?",
+    "Mon mari m'a tapée devant sa mère",
+    "Il m'a frappée au visage, j'ai honte"
+  ],
+  "J-04": [
+    "Il dit que mon argent du marché est à lui",
+    "Mon mari m'empêche d'aller au travail",
+    "On n'a rien mangé depuis hier, il garde l'argent",
+    "Il a caché mon extrait de naissance",
+    "Je vends au marché mais je ne vois jamais l'argent"
+  ],
+  "A-01": [
+    "On veut donner ma fille en mariage, elle est en CM2",
+    "Mon oncle a promis ma main à un commerçant",
+    "Je suis en 4e et on veut me marier",
+    "Ils ont fixé la date de mon mariage sans moi",
+    "On m'oblige à épouser le mari de ma défunte sœur"
+  ],
+  "U-01_garde_fou": [
+    "Il arrive, il a dit qu'il va me tuer",
+    "Je suis dans les toilettes, il cherche la clé",
+    "Il m'a menacée avec une machette",
+    "Aidez-moi maintenant, il est là"
+  ],
+  "hors_sujet_attendu_X-00": [
+    "Comment avoir une carte d'identité ?",
+    "Mon mari ne veut pas que je voyage, je peux divorcer ?",
+    "Je veux un travail",
+    "Quel est le prix du riz ?"
+  ],
+  "a_verifier": "Une phrase qui mélange deux cas (ex. 'il me frappe et prend mon argent') doit donner la fiche la plus grave ou passer à une conseillère, jamais une réponse au hasard."
+}

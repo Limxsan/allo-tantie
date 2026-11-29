@@ -1,0 +1,39 @@
+# Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
+# Schéma vérifié par server/engine/donnees.py : un champ manquant bloque le démarrage.
+# relu_par: null = fiche de démonstration non relue (refusée en mode production).
+id: J-02
+id_fiche_projet: J-02
+titre: L'ordonnance de protection
+theme: demarches
+cas_demo: 1
+danger: false
+gravite: 0
+selection_par_texte: false
+phrase_confirmation: null
+texte_fr: 'Si votre mari ou quelqu''un de votre famille vous fait du mal, vous pouvez demander au juge une ordonnance de protection. Le juge peut lui interdire de s''approcher de vous, ou lui demander de quitter la maison. Vous n''avez pas besoin d''avoir porté plainte avant, ni d''avoir un certificat médical. En cas de danger, le juge doit décider en 24 heures. Une conseillère peut vous aider à faire la demande : tapez 0 pour lui parler.'
+sous_titre_dioula_fr: null
+exemples:
+- Je veux qu'il parte de la maison
+- Comment le juge peut me protéger ?
+- Je veux qu'il ne s'approche plus de moi
+mots_cles:
+- juge
+- protection
+- ordonnance
+- partir
+- quitter
+- maison
+- éloigner
+- approcher
+- tribunal
+mots_cles_dioula: []
+source: Loi n° 2021-894 du 21 décembre 2021
+date_redaction: 2026-11-29
+date_revue: null
+relu_par: null
+action: menu
+menu:
+  '0': transfert
+audio_fr: audio/J-02_fr.mp3
+audio_dioula: audio/J-02_dioula.mp3
+note: Suite du cas 1 (touche 1 après J-01).

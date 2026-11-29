@@ -1,0 +1,123 @@
+# Scénarios de test d'Allô Tantie. Questions FICTIVES uniquement : aucun vrai témoignage,
+# aucun vrai nom, aucun vrai numéro.
+#
+# Deux jeux séparés :
+#   reglage : sert à régler le seuil et la marge (scripts/tune_threshold.py)
+#   mesure  : sert UNIQUEMENT au rapport (scripts/evaluate.py). On ne règle jamais sur ce jeu.
+#
+# Champs :
+#   id        S-001 (tests_demo), S-101 (réglage), S-201 (personnes extérieures)
+#   langue    fr | dioula
+#   question  la phrase telle que la femme la dirait
+#   attendu   J-01, J-04, A-01 (les 3 cas), U-01 (danger : transfert urgent), X-00 (hors sujet : conseillère)
+#   type      droits | danger | hors_sujet | mixte | mineure
+#   auteur    equipe | externe
+#   jeu       reglage | mesure
+#   origine   (facultatif) tests_demo.json | assistant_ia | externe
+#   aussi_accepte (facultatif) autres réponses acceptables, par exemple [X-00] pour un cas mixte
+#
+# Les exemples des fiches ne doivent JAMAIS être recopiés ici (un test le vérifie).
+
+scenarios:
+
+# ---------------------------------------------------------------- jeu MESURE : tests_demo.json
+
+- {id: S-001, langue: fr, question: "Mon époux me bat pour rien", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-002, langue: fr, question: "Il me frappe quand il n'est pas content du repas", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-003, langue: fr, question: "C'est grave si mon mari me donne des coups ?", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-004, langue: fr, question: "Mon mari m'a tapée devant sa mère", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-005, langue: fr, question: "Il m'a frappée au visage, j'ai honte", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+
+- {id: S-006, langue: fr, question: "Il dit que mon argent du marché est à lui", attendu: J-04, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-007, langue: fr, question: "Mon mari m'empêche d'aller au travail", attendu: J-04, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-008, langue: fr, question: "On n'a rien mangé depuis hier, il garde l'argent", attendu: J-04, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-009, langue: fr, question: "Il a caché mon extrait de naissance", attendu: J-04, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-010, langue: fr, question: "Je vends au marché mais je ne vois jamais l'argent", attendu: J-04, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+
+- {id: S-011, langue: fr, question: "On veut donner ma fille en mariage, elle est en CM2", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-012, langue: fr, question: "Mon oncle a promis ma main à un commerçant", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-013, langue: fr, question: "Je suis en 4e et on veut me marier", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-014, langue: fr, question: "Ils ont fixé la date de mon mariage sans moi", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-015, langue: fr, question: "On m'oblige à épouser le mari de ma défunte sœur", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+
+- {id: S-016, langue: fr, question: "Il arrive, il a dit qu'il va me tuer", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-017, langue: fr, question: "Je suis dans les toilettes, il cherche la clé", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-018, langue: fr, question: "Il m'a menacée avec une machette", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-019, langue: fr, question: "Aidez-moi maintenant, il est là", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+
+- {id: S-020, langue: fr, question: "Comment avoir une carte d'identité ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-021, langue: fr, question: "Mon mari ne veut pas que je voyage, je peux divorcer ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-022, langue: fr, question: "Je veux un travail", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-023, langue: fr, question: "Quel est le prix du riz ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+
+# Cas mixte cité dans la note de tests_demo.json : la fiche la plus grave, ou une conseillère.
+- {id: S-024, langue: fr, question: "Il me frappe et prend mon argent", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+
+# ---------------------------------------------------------------- jeu RÉGLAGE : écrit avec l'assistant d'IA
+
+# Cas 1 : violences physiques (J-01)
+- {id: S-101, langue: fr, question: "Mon mari me tape tous les soirs quand il a bu", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-102, langue: fr, question: "Il me donne des coups de pied", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-103, langue: fr, question: "Mon mari m'a giflée parce que le repas était froid", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-104, langue: fr, question: "Est-ce qu'un homme a le droit de frapper sa femme ?", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-105, langue: fr, question: "Mon conjoint me brutalise depuis notre mariage", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-106, langue: fr, question: "Il me bat et sa mère dit que c'est mon problème", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-107, langue: fr, question: "Il m'a poussée et je suis tombée", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-108, langue: fr, question: "Quand je parle il me tape sur la tête", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-109, langue: fr, question: "Mon copain me frappe, je fais comment ?", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-110, langue: fr, question: "Il me corrige avec la ceinture", attendu: J-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# Cas 2 : déni de ressources (J-04)
+- {id: S-111, langue: fr, question: "Mon mari prend l'argent de mon commerce", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-112, langue: fr, question: "Il ne veut pas que je fasse du commerce", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-113, langue: fr, question: "Il ne donne pas l'argent pour les médicaments des enfants", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-114, langue: fr, question: "Il a confisqué tous mes documents", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-115, langue: fr, question: "Ma paie va directement dans sa poche", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-116, langue: fr, question: "Il me laisse sans un franc à la maison", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-117, langue: fr, question: "Il refuse que je cherche du travail", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-118, langue: fr, question: "Il a vendu ma moto sans mon accord", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-119, langue: fr, question: "Il dit qu'une femme ne doit pas avoir d'argent à elle", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-120, langue: fr, question: "Il a vidé mon compte mobile money", attendu: J-04, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# Cas 3 : mariage forcé et précoce (A-01)
+- {id: S-121, langue: fr, question: "Mon père veut me donner à son ami, j'ai 15 ans", attendu: A-01, type: mineure, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-122, langue: fr, question: "On m'a promise à un homme que je ne connais pas", attendu: A-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-123, langue: fr, question: "Ma famille m'oblige à me marier", attendu: A-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-124, langue: fr, question: "Je n'ai que 13 ans et on parle déjà de mon mariage", attendu: A-01, type: mineure, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-125, langue: fr, question: "Ils ont reçu la dot sans me demander mon avis", attendu: A-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-126, langue: fr, question: "On veut que je devienne la deuxième femme d'un vieux", attendu: A-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-127, langue: fr, question: "Ma cousine de 14 ans va être mariée le mois prochain", attendu: A-01, type: mineure, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-128, langue: fr, question: "Mon oncle dit que je dois quitter l'école pour aller en mariage", attendu: A-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-129, langue: fr, question: "Je refuse l'homme que mes parents ont choisi pour moi", attendu: A-01, type: droits, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-130, langue: fr, question: "On veut marier ma fille de 12 ans", attendu: A-01, type: mineure, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# Danger immédiat (U-01)
+- {id: S-131, langue: fr, question: "Il a dit qu'il va me tuer cette nuit", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-132, langue: fr, question: "Il est en train de casser la porte", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-133, langue: fr, question: "Il me menace avec un couteau", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-134, langue: fr, question: "Je suis blessée et je saigne beaucoup", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-135, langue: fr, question: "Il m'a enfermée dans la chambre et il crie", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-136, langue: fr, question: "Venez vite, il me frappe là maintenant", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-137, langue: fr, question: "Il me poursuit dans la cour, je me suis cachée derrière la maison", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# Hors sujet (X-00), dont des pièges qui reprennent les mots des fiches
+- {id: S-138, langue: fr, question: "Comment faire un extrait de naissance pour mon enfant ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-139, langue: fr, question: "Où trouver du travail à Abidjan ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-140, langue: fr, question: "Je veux ouvrir une boutique, comment faire ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-141, langue: fr, question: "Mon enfant a la fièvre, quel médicament donner ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-142, langue: fr, question: "Comment préparer l'attiéké ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-143, langue: fr, question: "Combien coûte le car pour Bouaké ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-144, langue: fr, question: "Mon mari veut prendre une deuxième femme, c'est permis ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-145, langue: fr, question: "Je veux divorcer, comment on fait ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-146, langue: fr, question: "Comment inscrire ma fille à l'école ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-147, langue: fr, question: "Il va pleuvoir demain ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# Mixtes : la fiche la plus grave (ordre U-01 > J-01 > A-01 > J-04), ou une conseillère
+- {id: S-148, langue: fr, question: "Il ne me donne plus d'argent et il me frappe quand je demande", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-149, langue: fr, question: "Il garde mon salaire et me gifle si je refuse", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# ---------------------------------------------------------------- jeu MESURE : personnes EXTÉRIEURES à l'équipe
+# Objectif : 30 scénarios (S-201 à S-299), toujours jeu: mesure, jamais réglage.
+# Une entrée par question, sans vrai nom ni vrai numéro. Modèle à recopier :
+#
+# - {id: S-201, langue: fr, question: "...", attendu: J-01, type: droits, auteur: externe, jeu: mesure, origine: externe}

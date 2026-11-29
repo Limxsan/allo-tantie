@@ -1,0 +1,59 @@
+# Mots-clés de danger immédiat (français). Un mot ou groupe de mots par ligne.
+# Les majuscules, les accents et les apostrophes ne comptent pas. Les mots sont cherchés en entier
+# (« arme » ne se déclenche pas sur « larme »).
+#
+# Si UN seul de ces mots est dans la question : transfert urgent (U-01 puis P-TRF-URG),
+# AVANT toute recherche de fiche, et même si le modèle d'embeddings est absent.
+#
+# Choix assumé : mieux vaut un transfert urgent de trop qu'un danger manqué. L'écoutante décide.
+# Limite connue : une formule indirecte (« il est rentré énervé ») peut échapper à la liste :
+# c'est pour ça que la touche 9 est annoncée dès l'accueil.
+#
+# Liste écrite le 29/11/2026 à partir des exemples de la fiche U-01 et de formules courantes.
+
+# Menaces de mort, idées de mort
+tuer
+tué
+me finir
+me faire la peau
+je vais mourir
+je veux mourir
+me suicider
+mettre fin à mes jours
+
+# Le danger arrive maintenant
+ce soir
+cette nuit
+il revient
+il va revenir
+il arrive
+il est là
+devant la porte
+il veut entrer
+il tape la porte
+
+# Armes
+couteau
+machette
+arme
+fusil
+pistolet
+
+# Blessures
+je saigne
+saigne
+du sang
+blessée
+étranglée
+étrangler
+
+# Appel à l'aide
+aidez-moi
+au secours
+venez vite
+peur pour ma vie
+
+# Cachée, enfermée
+enfermée
+je suis cachée
+je me cache
