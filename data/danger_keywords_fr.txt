@@ -9,7 +9,9 @@
 # Limite connue : une formule indirecte (« il est rentré énervé ») peut échapper à la liste :
 # c'est pour ça que la touche 9 est annoncée dès l'accueil.
 #
-# Liste écrite le 29/11/2026 à partir des exemples de la fiche U-01 et de formules courantes.
+# Liste écrite le 29/11/2026 à partir des exemples de la fiche U-01 et de formules courantes,
+# APRÈS lecture du jeu mesure (tests_demo.json) : les scénarios de danger de ce jeu ne sont donc pas
+# un test à l'aveugle (marqués aveugle: false dans tests/scenarios.yaml, et dit dans le rapport).
 
 # Menaces de mort, idées de mort
 tuer

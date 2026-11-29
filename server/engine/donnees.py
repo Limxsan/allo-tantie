@@ -104,6 +104,7 @@ CHAMPS_SCENARIO: dict[str, tuple[type, ...]] = {
 CHAMPS_SCENARIO_FACULTATIFS: dict[str, tuple[type, ...]] = {
     "origine": (str,),
     "aussi_accepte": (list,),
+    "aveugle": (bool,),   # false = une donnée du moteur a été écrite après lecture de ce scénario
     "note": (str,),
 }
 
@@ -181,6 +182,7 @@ class Scenario:
     jeu: str
     origine: str | None = None
     aussi_accepte: tuple[str, ...] = ()
+    aveugle: bool = True   # False : le moteur a été ajusté après lecture de ce scénario (dit dans le rapport)
     note: str | None = None
 
 
@@ -423,6 +425,8 @@ def charger_scenarios(fichier: Path = FICHIER_SCENARIOS, fiches: dict[str, Fiche
             for nom, possibles in (("langue", LANGUES), ("type", TYPES_SCENARIO), ("auteur", AUTEURS), ("jeu", JEUX)):
                 if d[nom] not in possibles:
                     e.append(f"{ou} : {nom} inconnu : {d[nom]} (possibles : {', '.join(sorted(possibles))})")
+            if d.get("aveugle") is False and not d.get("note"):
+                e.append(f"{ou} : aveugle: false demande une note qui explique ce qui a été ajusté")
             if fiches is not None:
                 for cible in [d["attendu"], *d.get("aussi_accepte", [])]:
                     if cible not in fiches:
