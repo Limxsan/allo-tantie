@@ -86,7 +86,8 @@ def test_textes_identiques_au_json_d_origine(base):
         assert f.texte_fr == s["reponse_fr"], s["id"]
         assert list(f.exemples) == s["exemples"], s["id"]
         # Mots-clés : ceux du JSON, plus seulement les ajouts d'équipe déclarés dans import_fiches.py.
-        assert list(f.mots_cles) == s["mots_cles"] + MOTS_CLES_AJOUTES.get(s["id"], []), s["id"]
+        assert set(f.mots_cles) == set(s["mots_cles"]) | set(MOTS_CLES_AJOUTES.get(s["id"], [])), s["id"]
+        assert len(f.mots_cles) == len(set(f.mots_cles)), f"{s['id']} : mot-clé en double"
         assert f.source == s["source"], s["id"]
         assert f.audio_dioula == f"audio/{s['audio']}", s["id"]
 

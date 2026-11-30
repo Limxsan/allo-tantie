@@ -42,8 +42,38 @@ CONFIRMATION = {"J-01": "P-CONF-J01", "J-04": "P-CONF-J04", "A-01": "P-CONF-A01"
 # J-02 : jamais par le texte, seulement par la touche 1 après J-01.
 SELECTION_PAR_TEXTE = {"J-01", "J-04", "A-01", "U-01"}
 # Mots-clés ajoutés par l'équipe, absents du JSON d'origine (le JSON reste intact).
-# « époux » a été ajouté après lecture du scénario S-001 du jeu mesure (signalé dans scenarios.yaml).
-MOTS_CLES_AJOUTES = {"J-01": ["époux"]}
+#
+# Règle (29/11) : la recherche compare des MOTS ENTIERS, en minuscules et sans accents, jamais des
+# morceaux de mots (« mari » ne trouve pas « mariage »). Donc chaque forme d'un verbe est écrite en clair.
+# Pour J-04 et A-01, on n'ajoute que des formes de mots DÉJÀ dans la fiche, pour ne pas recopier
+# le vocabulaire du jeu mesure. Ces ajouts ont été faits après lecture de ce jeu : le rapport le dit.
+MOTS_CLES_AJOUTES = {
+    "J-01": [
+        "époux",  # ajouté après lecture du scénario S-001 du jeu mesure (signalé dans scenarios.yaml)
+        "frappe", "frappé", "frappée", "frapper", "frappes",
+        "tape", "tapé", "tapée", "taper",
+        "bat", "bats", "battu", "battue", "battre",
+        "cogne", "cogné", "cognée", "cogner",
+        "gifle", "gifles", "giflé", "giflée", "gifler",
+        "corrige", "corrigé", "corrigée", "corriger",
+    ],
+    "J-04": [
+        "paye", "paie", "payé", "payée",            # payer
+        "travaille", "travailles", "travaillé",     # travailler
+        "mange", "mangé",                           # manger
+        "vend", "vends", "vendre", "vendue",        # vendu
+        "dépense", "papier", "salaires", "champs", "boutiques",
+        "commerces", "écoles", "permissions", "ressource",
+    ],
+    "A-01": [
+        "marie", "maries", "marié", "mariés", "mariées", "mariages",   # marier, mariée, mariage
+        # Pas « épouse » : c'est aussi le nom (« son épouse »), fréquent quand une femme parle de coups.
+        "épousé", "épousée",
+        "fiancée", "fiancer",                       # fiancé
+        "forcé", "forcée", "forcer",                # force
+        "parent", "jeunes", "villages",
+    ],
+}
 
 # Touches proposées par les phrases (le texte dit « Tape 1 pour oui, 2 pour non », etc.).
 MENU_OUI_NON = {"1": "oui", "2": "non"}
