@@ -26,7 +26,8 @@
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 28% 45%, #3b4150 0%, #1b1d22 72%);
+  /* no-repeat + couleur de fin : sur un téléphone, la page défile sans cassure du fond. */
+  background: radial-gradient(ellipse at 28% 45%, #3b4150 0%, #1b1d22 72%) no-repeat #1b1d22;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--encre);
 }
@@ -156,6 +157,7 @@ body {
   margin: calc(var(--u) * 2.6) 0 calc(var(--u) * 2.2);
 }
 .touche-appel {
+  touch-action: manipulation;   /* au doigt : pas de zoom quand on appuie deux fois vite */
   height: calc(var(--u) * 6);
   border: none;
   border-radius: calc(var(--u) * 3);
@@ -194,6 +196,7 @@ body {
   gap: calc(var(--u) * 1.2) calc(var(--u) * 1.4);
 }
 .key {
+  touch-action: manipulation;
   height: calc(var(--u) * 6.4);
   display: flex;
   align-items: baseline;
@@ -321,7 +324,9 @@ body {
 /* Écran étroit : le panneau passe sous le téléphone, la page défile. */
 @media (max-width: 900px) {
   :root { --u: min(1vh, 1.8vw); }
-  .scene { height: auto; grid-template-columns: 1fr; }
+  /* minmax(0, 1fr) : la colonne ne s'élargit pas au-delà de l'écran (sinon la ligne
+     « champ + Envoyer + Parler » imposait 407 px sur un téléphone de 390 px). */
+  .scene { height: auto; grid-template-columns: minmax(0, 1fr); }
   .panneau { height: auto; }
   .log { max-height: 50vh; }
 }
