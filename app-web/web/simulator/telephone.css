@@ -303,6 +303,8 @@ body {
 }
 #send { background: var(--or); color: var(--encre); }
 .micro { background: var(--bleu); color: #fff; }
+/* Au doigt : maintenir « Parler » ne fait ni défiler la page, ni sélectionner le texte. */
+.micro { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .micro.recording { background: var(--or); color: var(--encre); }
 .ask input:disabled, .ask button:disabled { opacity: .45; cursor: not-allowed; }
 .ask input:focus-visible, .ask button:focus-visible, .panneau a:focus-visible, .sons input:focus-visible {

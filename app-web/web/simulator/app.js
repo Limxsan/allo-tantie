@@ -178,6 +178,8 @@ const mic = $("mic");
 mic.addEventListener("pointerdown", (e) => { e.preventDefault(); startRecording(); });
 mic.addEventListener("pointerup", stopRecording);
 mic.addEventListener("pointerleave", stopRecording);
+mic.addEventListener("pointercancel", stopRecording);   // au doigt : le navigateur a repris le geste
+mic.addEventListener("contextmenu", (e) => e.preventDefault());   // appui long sur téléphone : pas de menu
 
 async function press(key) {
   const btn = document.querySelector(`.key[data-key="${CSS.escape(key)}"]`);
