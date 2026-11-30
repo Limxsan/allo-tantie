@@ -4,12 +4,28 @@ const $ = (id) => document.getElementById(id);
 const player = $("player");
 let callId = null, queue = [], startedAt = null, timerHandle = null;
 let callState = null, callLang = "fr", recorder = null, chunks = [], stream = null;
-const VOICE_STATES = ["QUESTION", "AFTER", "MENU"];
+let attend = null, delai = null, silence = null;   // ce que Tantie attend, et le délai avant de reposer la question
+const SANS_QUESTION = ["VERIF", "LANG", "ENDED"];   // avant le choix de la langue : touches seulement
 
 function updateMic() {
-  const on = callId && VOICE_STATES.includes(callState);
+  const on = Boolean(callId) && !SANS_QUESTION.includes(callState);
   $("mic").disabled = !on;
   $("mic").title = on ? "Maintenir pour parler, relâcher pour envoyer" : "Disponible quand Tantie attend la question";
+  $("question").disabled = !on;
+  $("send").disabled = !on;
+}
+
+// Délai sans réponse (8 s) : seulement quand Tantie attend une TOUCHE et a fini de parler.
+function stopSilence() { clearTimeout(silence); silence = null; }
+function startSilence() {
+  stopSilence();
+  if (!callId || attend !== "touche" || !delai) return;
+  silence = setTimeout(async () => {
+    if (!callId) return;
+    addLog("ev", `Pas de réponse pendant ${delai} s`);
+    try { handle(await api(`/call/${callId}/timeout`)); }
+    catch (e) { addLog("ev alert", esc(e.message)); }
+  }, delai * 1000);
 }
 
 function now() { return new Date().toLocaleTimeString("fr-FR"); }
@@ -40,7 +56,7 @@ function startTimer() {
 
 function playNext() {
   const item = queue.shift();
-  if (!item) { setScreen(callId ? "En ligne" : "Appel terminé", callId ? "Tapez une touche" : ""); return; }
+  if (!item) { setScreen(callId ? "En ligne" : "Appel terminé", callId ? "Tapez une touche" : ""); startSilence(); return; }
   setScreen("Tantie parle…", item.code);
   if (!item.url) { playNext(); return; }
   player.src = item.url;
@@ -49,15 +65,16 @@ function playNext() {
 player.addEventListener("ended", playNext);
 
 function handle(reply) {
-  player.pause(); queue = [];  // une nouvelle action coupe ce qui était en cours
+  player.pause(); queue = []; stopSilence();  // une nouvelle action coupe ce qui était en cours
   for (const ev of reply.events) {
     let cls = "ev";
-    if (/DÉMONSTRATION|pas encore enregistré|introuvable/.test(ev)) cls = "ev demo";
+    if (/DÉMONSTRATION|pas encore enregistré|introuvable|à venir|PRÉVU/.test(ev)) cls = "ev demo";
     if (/DANGER/.test(ev)) cls = "ev alert";
     addLog(cls, esc(ev));
   }
   for (const p of reply.play) {
-    addLog("say", `<b>Tantie (${esc(p.code)})</b> : ${esc(p.text)}`);
+    const bandeaux = (p.bandeaux || []).map((b) => `<span class="bandeau">${esc(b)}</span>`).join("");
+    addLog("say", `<b>Tantie (${esc(p.code)})</b> : ${esc(p.text)}${bandeaux}`);
     queue.push(p);
   }
   if (reply.transfer) {
@@ -65,7 +82,7 @@ function handle(reply) {
     addLog("tr", `<b>Transfert ${esc(t.priorite_suggeree)} vers la console</b> (1308 simulé) · motif : ${esc(t.motif_priorite)}` +
       (t.resume ? `<pre>${esc(t.resume)}</pre>` : "<pre>Pas de résumé : la femme n'a pas donné son accord.</pre>"));
   }
-  callState = reply.state; callLang = reply.lang;
+  callState = reply.state; callLang = reply.lang; attend = reply.attend; delai = reply.delai_s;
   if (reply.ended) { callId = null; clearInterval(timerHandle); }
   updateMic();
   playNext();
@@ -88,7 +105,7 @@ $("answer").addEventListener("click", async () => {
 });
 
 $("hangup").addEventListener("click", async () => {
-  player.pause(); queue = [];
+  player.pause(); queue = []; stopSilence();
   if (callId) { await api(`/call/${callId}/hangup`).catch(() => {}); addLog("ev", "La femme a raccroché. Données de l'appel effacées."); }
   callId = null; clearInterval(timerHandle); setScreen("Appel terminé", "Bouton vert pour un nouvel appel");
   updateMic();
@@ -97,7 +114,7 @@ $("hangup").addEventListener("click", async () => {
 // --- Micro : maintenir pour parler, relâcher pour envoyer -------------------------------
 async function startRecording() {
   if ($("mic").disabled || recorder) return;
-  player.pause(); queue = [];
+  player.pause(); queue = []; stopSilence();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
@@ -147,7 +164,20 @@ async function press(key) {
   const btn = document.querySelector(`.key[data-key="${CSS.escape(key)}"]`);
   if (btn) { btn.classList.add("pressed"); setTimeout(() => btn.classList.remove("pressed"), 150); }
   if (!callId) return;
+  stopSilence();
   try { handle(await api(`/call/${callId}/key`, { key })); }
   catch (e) { addLog("ev alert", esc(e.message)); }
 }
 document.querySelectorAll(".key").forEach((b) => b.addEventListener("click", () => press(b.dataset.key)));
+
+// --- Champ texte : canal écrit (femmes sourdes ou muettes), ou démo sans micro ----------
+$("question").addEventListener("input", stopSilence);   // elle écrit : on ne la presse pas
+$("ask").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("question").value.trim();
+  if (!callId || !text) return;
+  $("question").value = "";
+  player.pause(); queue = []; stopSilence();
+  try { handle(await api(`/call/${callId}/text`, { text })); }
+  catch (err) { addLog("ev alert", esc(err.message)); }
+});

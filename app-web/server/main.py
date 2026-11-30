@@ -6,24 +6,39 @@ import secrets
 import tempfile
 import threading
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from moteur.journal import installer_filtre
 from pydantic import BaseModel, field_validator
 
 from . import calls, config, console, engine
-from .content import FICHES, PROMPTS
+from .tantie import MOTEUR
 
-# Journaux : uniquement des événements techniques, jamais de numéro ni de contenu.
+# Journaux : uniquement des erreurs techniques, jamais de numéro ni de contenu (filtre du moteur).
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+installer_filtre()
 
-app = FastAPI(title="Allô Tantie — prototype", docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    installer_filtre()   # encore une fois, une fois les journaux d'uvicorn configurés
+    yield
+
+
+app = FastAPI(title="Allô Tantie — prototype", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 MAX_AUDIO_BYTES = 5 * 1024 * 1024  # une question dure quelques secondes
+MAX_TEXTE = 500                    # une question écrite tient en quelques phrases
+# Battement de la console : un antivirus qui inspecte le web (Kaspersky sur le portable de l'équipe)
+# retient chaque morceau d'un flux jusqu'au suivant, sur le port 8000. Avec un battement d'une seconde,
+# un transfert arrive à la console en moins d'une seconde.
+BATTEMENT_S = 1
 
 if os.environ.get("ALLO_PRELOAD", "1") != "0":
-    # Charge Whisper et le modèle de recherche en arrière-plan dès le lancement du serveur.
+    # Charge Whisper en arrière-plan dès le lancement du serveur (le moteur charge e5 lui-même).
     threading.Thread(target=engine.preload, daemon=True).start()
 
 
@@ -38,9 +53,21 @@ class Key(BaseModel):
         return v
 
 
+class Question(BaseModel):
+    text: str
+
+    @field_validator("text")
+    @classmethod
+    def court(cls, v: str) -> str:
+        if len(v) > MAX_TEXTE:
+            raise ValueError("question trop longue")
+        return v.strip()
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "mode": config.MODE, "fiches": len(FICHES), "messages": len(PROMPTS)}
+    return {"status": "ok", "mode": MOTEUR.mode, "fiches": len(MOTEUR.base.fiches),
+            "messages": len(MOTEUR.base.phrases), "selection": MOTEUR.selecteur.mode, "voix": engine.etat()}
 
 
 @app.post("/call/start")
@@ -51,6 +78,24 @@ def call_start() -> dict:
 @app.post("/call/{call_id}/key")
 def call_key(call_id: str, body: Key) -> dict:
     reply = calls.press_key(call_id, body.key)
+    if reply is None:
+        raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
+    return reply
+
+
+@app.post("/call/{call_id}/text")
+def call_text(call_id: str, body: Question) -> dict:
+    """Question tapée dans le champ texte (canal écrit, ou démo sans micro)."""
+    reply = calls.handle_text(call_id, body.text, source="texte")
+    if reply is None:
+        raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
+    return reply
+
+
+@app.post("/call/{call_id}/timeout")
+def call_timeout(call_id: str) -> dict:
+    """Le simulateur prévient : pas de réponse pendant le délai (8 s par défaut)."""
+    reply = calls.handle_timeout(call_id)
     if reply is None:
         raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
     return reply
@@ -67,10 +112,7 @@ def call_audio(call_id: str, audio: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=413, detail="message trop long")
     if call.lang != "fr":
         del data  # rien n'est traité ni gardé
-        r = calls.Reply(call)
-        call.state = "MENU"
-        r.events.append("Voix en dioula : reconnaissance pas encore branchée, menu à touches proposé")
-        return r.say("P-INC-2").to_dict()
+        return calls.handle_menu(call_id, "Voix en dioula : reconnaissance pas encore branchée, menu à touches proposé")
     # Fichier temporaire du système (hors du projet), nom aléatoire, supprimé quoi qu'il arrive.
     fd, tmp_name = tempfile.mkstemp(prefix="allo-", suffix=".webm")
     t0 = time.perf_counter()
@@ -78,16 +120,18 @@ def call_audio(call_id: str, audio: UploadFile = File(...)) -> dict:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
         text = engine.transcribe(tmp_name, "fr")
+    except Exception as e:   # Whisper absent ou bloqué : la démo continue au clavier
+        logging.getLogger("allo.engine").warning("transcription impossible (%s)", type(e).__name__)
+        return calls.handle_menu(call_id, "Reconnaissance vocale indisponible : menu à touches proposé")
     finally:
         os.unlink(tmp_name)  # l'audio n'est jamais conservé
         del data
     t1 = time.perf_counter()
-    choice = engine.choose(text)
+    reply = calls.handle_text(call_id, text, source="voix")
     t2 = time.perf_counter()
-    reply = calls.handle_text(call_id, text, choice)
     if reply is None:
         raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
-    reply["events"].append(f"Temps : reconnaissance {t1 - t0:.1f} s + recherche {t2 - t1:.2f} s ; audio supprimé")
+    reply["events"].append(f"Temps : reconnaissance {t1 - t0:.1f} s + moteur {t2 - t1:.2f} s ; audio supprimé")
     return reply
 
 
@@ -107,7 +151,7 @@ async def console_stream(token: str = Query("")):
             yield ": connecté\n\n"
             while True:
                 try:
-                    data = await asyncio.wait_for(queue.get(), timeout=15)
+                    data = await asyncio.wait_for(queue.get(), timeout=BATTEMENT_S)
                     yield f"event: transfert\ndata: {data}\n\n"
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"

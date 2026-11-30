@@ -2,7 +2,8 @@
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent      # app-web/
+DEPOT = ROOT.parent                                 # racine du dépôt : .env, models/, IA/
 
 
 def _load_dotenv(path: Path) -> None:
@@ -17,13 +18,12 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip())
 
 
-_load_dotenv(ROOT / ".env")
+_load_dotenv(DEPOT / ".env")   # un seul .env pour tout le projet, à la racine du dépôt
 
-MODE = os.environ.get("ALLO_MODE", "demo")  # "demo" ou "production"
-MODELS_DIR = (ROOT / os.environ.get("ALLO_MODELS_DIR", "../allo-tantie-setup/models")).resolve()
+# Le mode (demo ou production) est lu par le moteur : variable ALLO_TANTIE_MODE, production par défaut.
+MODELS_DIR = DEPOT / "models"   # un seul dossier de modèles : e5 (moteur) et Whisper (voix)
 CONSOLE_TOKEN = os.environ.get("ALLO_CONSOLE_TOKEN", "")
 NUMBER_KEY = os.environ.get("ALLO_NUMBER_KEY", "")
-DATA_DIR = ROOT / "data"
 AUDIO_DIR = ROOT / "audio"
 WEB_DIR = ROOT / "web"
 CALL_TTL_SECONDS = 30 * 60  # un appel inactif est effacé de la mémoire après 30 min

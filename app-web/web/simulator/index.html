@@ -45,6 +45,13 @@
       <button class="key help" data-key="0" aria-label="0, conseillère">0<small>CONSEILLÈRE</small></button>
       <button class="key" data-key="#">#<small>&nbsp;</small></button>
     </div>
+    <form id="ask" class="ask" autocomplete="off">
+      <label for="question">Question écrite (canal écrit)</label>
+      <div class="ask-row">
+        <input id="question" type="text" maxlength="500" placeholder="Ex. : Mon mari me bat" disabled>
+        <button id="send" type="submit" disabled>Envoyer</button>
+      </div>
+    </form>
   </section>
 
   <section class="panel" aria-label="Ce qui se passe (vue du jury)">
