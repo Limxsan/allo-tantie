@@ -20,6 +20,7 @@ copy .env.example .env                                     # puis ALLO_TANTIE_MO
 |---|---|
 | `.venv\Scripts\python -m pytest -q` | tous les tests |
 | `.venv\Scripts\python scripts/check_audios.py` | avant chaque répétition : mode, audios présents ou manquants, modèle, seuil |
+| `.venv\Scripts\python scripts/repetition_demo.py --pause` | les 5 scènes de la démo en console, jusqu'au JSON de transfert ; démo de secours si le simulateur plante |
 | `.venv\Scripts\python scripts/evaluate.py` | rapport de tests sur le jeu mesure : `rapports/rapport_tests.md` |
 | `.venv\Scripts\python scripts/tune_threshold.py` | règle le seuil sur le jeu reglage (à relancer si on ajoute des scénarios de réglage) |
 | `.venv\Scripts\python scripts/import_fiches.py` | crée les fiches YAML depuis `fiches_demo.json` (n'écrase rien sans `--force`) |
