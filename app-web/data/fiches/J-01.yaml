@@ -1,0 +1,17 @@
+# FICHE DE DÉMONSTRATION PROVISOIRE (rôle 1) : Sakina (rôle 2) remplace le contenu.
+id: J-01
+titre: "Mon mari me frappe"
+theme: "violence_physique"
+texte_fr: "Non, ça, ce n'est pas normal. Et ce n'est pas ta faute. En Côte d'Ivoire, la loi interdit de frapper une femme, même son épouse. Tu peux demander au juge de te protéger, porter plainte, ou parler d'abord à une conseillère. Tu n'es pas obligée de tout décider aujourd'hui. Tape 1 pour savoir comment le juge peut te protéger. Tape 0 pour parler à une conseillère."
+source: "À VÉRIFIER : loi n° 2021-894 du 21 décembre 2021 ; Code pénal (loi n° 2019-574)"
+suite: {"1": "J-02"}
+questions_types:
+  - "Mon mari me frappe"
+  - "Il m'a tapé"
+  - "Il a cassé mon bras"
+  - "Il m'a giflée devant les enfants"
+  - "Chaque fois qu'il boit, il me bat"
+  - "Il m'a donné des coups de pied"
+date_redaction: 2026-11-30
+date_revue: null
+relu_par: null

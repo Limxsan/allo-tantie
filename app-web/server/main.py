@@ -1,0 +1,127 @@
+"""Point d'entrée FastAPI. Lancement : uvicorn server.main:app --host 127.0.0.1 --port 8000"""
+import asyncio
+import logging
+import os
+import secrets
+import tempfile
+import threading
+import time
+
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, field_validator
+
+from . import calls, config, console, engine
+from .content import FICHES, PROMPTS
+
+# Journaux : uniquement des événements techniques, jamais de numéro ni de contenu.
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+app = FastAPI(title="Allô Tantie — prototype", docs_url=None, redoc_url=None, openapi_url=None)
+
+MAX_AUDIO_BYTES = 5 * 1024 * 1024  # une question dure quelques secondes
+
+if os.environ.get("ALLO_PRELOAD", "1") != "0":
+    # Charge Whisper et le modèle de recherche en arrière-plan dès le lancement du serveur.
+    threading.Thread(target=engine.preload, daemon=True).start()
+
+
+class Key(BaseModel):
+    key: str
+
+    @field_validator("key")
+    @classmethod
+    def one_key(cls, v: str) -> str:
+        if v not in list("0123456789*#"):
+            raise ValueError("touche invalide")
+        return v
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "mode": config.MODE, "fiches": len(FICHES), "messages": len(PROMPTS)}
+
+
+@app.post("/call/start")
+def call_start() -> dict:
+    return calls.start_call()
+
+
+@app.post("/call/{call_id}/key")
+def call_key(call_id: str, body: Key) -> dict:
+    reply = calls.press_key(call_id, body.key)
+    if reply is None:
+        raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
+    return reply
+
+
+@app.post("/call/{call_id}/audio")
+def call_audio(call_id: str, audio: UploadFile = File(...)) -> dict:
+    """Question posée à la voix. L'audio est écrit dans un fichier temporaire, transcrit, puis supprimé."""
+    call = calls.CALLS.get(call_id)
+    if call is None:
+        raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
+    data = audio.file.read(MAX_AUDIO_BYTES + 1)
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="message trop long")
+    if call.lang != "fr":
+        del data  # rien n'est traité ni gardé
+        r = calls.Reply(call)
+        call.state = "MENU"
+        r.events.append("Voix en dioula : reconnaissance pas encore branchée, menu à touches proposé")
+        return r.say("P-INC-2").to_dict()
+    # Fichier temporaire du système (hors du projet), nom aléatoire, supprimé quoi qu'il arrive.
+    fd, tmp_name = tempfile.mkstemp(prefix="allo-", suffix=".webm")
+    t0 = time.perf_counter()
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        text = engine.transcribe(tmp_name, "fr")
+    finally:
+        os.unlink(tmp_name)  # l'audio n'est jamais conservé
+        del data
+    t1 = time.perf_counter()
+    choice = engine.choose(text)
+    t2 = time.perf_counter()
+    reply = calls.handle_text(call_id, text, choice)
+    if reply is None:
+        raise HTTPException(status_code=404, detail="appel inconnu ou terminé")
+    reply["events"].append(f"Temps : reconnaissance {t1 - t0:.1f} s + recherche {t2 - t1:.2f} s ; audio supprimé")
+    return reply
+
+
+@app.post("/call/{call_id}/hangup")
+def call_hangup(call_id: str) -> dict:
+    return {"ended": calls.hang_up(call_id)}
+
+
+@app.get("/console/stream")
+async def console_stream(token: str = Query("")):
+    if not config.CONSOLE_TOKEN or not secrets.compare_digest(token, config.CONSOLE_TOKEN):
+        raise HTTPException(status_code=403, detail="jeton de console invalide")
+    queue = console.subscribe()
+
+    async def events():
+        try:
+            yield ": connecté\n\n"
+            while True:
+                try:
+                    data = await asyncio.wait_for(queue.get(), timeout=15)
+                    yield f"event: transfert\ndata: {data}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+        finally:
+            console.unsubscribe(queue)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store"})
+
+
+@app.get("/")
+def root() -> RedirectResponse:
+    return RedirectResponse("/simulator/")
+
+
+app.mount("/audio", StaticFiles(directory=config.AUDIO_DIR), name="audio")
+app.mount("/simulator", StaticFiles(directory=config.WEB_DIR / "simulator", html=True), name="simulator")

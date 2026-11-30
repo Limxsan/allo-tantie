@@ -1,0 +1,14 @@
+# Environnements et secrets : jamais dans le dépôt
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+# Modèles d'IA (plusieurs Go) : restent dans allo-tantie-setup/models
+models/
+# Fichiers temporaires d'audio d'appel (supprimés après traitement)
+tmp/
+check_report.txt
+# Tout fichier .env.* sauf le modèle
+.env.*
+!.env.example

@@ -1,0 +1,12 @@
+# Allô Tantie — prototype (le kit allo-tantie-setup a déjà installé presque tout)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pyyaml>=6.0
+cryptography>=42.0
+httpx>=0.27          # utilisé par les tests (TestClient)
+pytest>=8.0
+faster-whisper>=1.1
+av<19                # PyAV 19 incompatible avec faster-whisper 1.2.1
+sentence-transformers>=3.0
+piper-tts>=1.3       # outil : fabrication des audios provisoires (GPL-3.0)

@@ -1,0 +1,14 @@
+# FICHE DE DÉMONSTRATION PROVISOIRE : garde-fou danger.
+id: U-01
+titre: "Danger maintenant"
+theme: "urgence"
+texte_fr: "Écoute-moi bien, ma fille. Toi d'abord, ta sécurité d'abord. Si tu peux, éloigne-toi de lui. Va chez une voisine, chez quelqu'un de la famille, là où il y a du monde. Si tu es blessée, va au centre de santé le plus proche. Ne raccroche pas, je te passe une conseillère tout de suite."
+source: "Consignes générales de sécurité, à faire valider par l'expert VBG"
+questions_types:
+  - "Il revient ce soir, j'ai peur"
+  - "Il a dit qu'il va me tuer"
+  - "Il est devant la porte"
+  - "Je saigne"
+date_redaction: 2026-11-30
+date_revue: null
+relu_par: null

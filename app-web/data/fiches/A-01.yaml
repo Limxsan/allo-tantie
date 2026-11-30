@@ -1,0 +1,16 @@
+# FICHE DE DÉMONSTRATION PROVISOIRE (rôle 1) : Sakina (rôle 2) remplace le contenu.
+id: A-01
+titre: "Mariage forcé et précoce"
+theme: "mariage_force"
+texte_fr: "Personne n'a le droit de te marier sans ton accord. Personne. En Côte d'Ivoire, le mariage forcé est puni par la loi, et on ne se marie pas avant 18 ans. Si tu as moins de 18 ans, le 116 peut aussi t'aider : c'est une ligne pour les enfants. Une conseillère peut t'écouter et te dire où trouver de l'aide. Tape 0 pour lui parler."
+source: "À VÉRIFIER : Code pénal (mariage forcé), âge légal du mariage, service du 116"
+demande_age: true
+questions_types:
+  - "On veut me marier, j'ai 15 ans"
+  - "Mon papa veut me donner à un vieux"
+  - "On m'a fiancée sans me demander"
+  - "Ils veulent que j'arrête l'école pour me marier"
+  - "Je ne veux pas de ce mari"
+date_redaction: 2026-11-30
+date_revue: null
+relu_par: null

@@ -1,0 +1,10 @@
+# Réponse de secours : aucune fiche sûre.
+id: X-00
+titre: "Pas de réponse sûre"
+theme: "secours"
+texte_fr: "Ma fille, pour ça, je n'ai pas de réponse sûre, et je ne veux pas te dire une bêtise. Je te passe une conseillère du 1308, elle saura t'aider. Reste en ligne."
+source: "Message du système (aucune information juridique)"
+questions_types: []
+date_redaction: 2026-11-30
+date_revue: null
+relu_par: "équipe (message sans contenu juridique)"

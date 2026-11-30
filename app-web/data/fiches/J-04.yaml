@@ -1,0 +1,16 @@
+# FICHE DE DÉMONSTRATION PROVISOIRE (rôle 1) : Sakina (rôle 2) remplace le contenu.
+id: J-04
+titre: "Privée d'argent"
+theme: "deni_ressources"
+texte_fr: "Il prend ton argent, il t'empêche de travailler, il ne donne rien pour manger, il garde tes papiers : ma fille, ça aussi, c'est une violence. On appelle ça le déni de ressources. Et tu sais, c'est ce que les femmes signalent le plus ici, en Côte d'Ivoire. Tu n'es pas seule. Une conseillère peut t'expliquer tes droits. Tape 0 pour lui parler."
+source: "Statistiques 2024 du MFFE (4 394 cas de déni de ressources sur 9 607), citées par l'AIP le 27/11/2025"
+questions_types:
+  - "Il prend tout mon argent"
+  - "Il m'empêche de travailler"
+  - "Il ne donne rien pour manger"
+  - "Il a pris mes papiers"
+  - "Il a pris l'argent de mon commerce"
+  - "Il refuse de payer l'école des enfants"
+date_redaction: 2026-11-30
+date_revue: null
+relu_par: null

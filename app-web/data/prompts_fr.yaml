@@ -1,0 +1,24 @@
+# Messages fixes du parcours d'appel (texte français).
+# Source : « Script de maman », version 2 (Sakina). Même code = même fichier audio dans chaque langue :
+#   audio/fr/<CODE>.wav (Piper provisoire, puis voix de Sakina), audio/dyu/<CODE>.mp3 (maman), audio/bci/...
+# Aucun texte n'est généré pendant l'appel : seuls ces messages et les fiches relues sont lus.
+P-VERIF: "Bonjour, ici le service client. Vous nous avez appelés tout à l'heure. Si c'est bien vous, tapez 1."
+P-LANG: "Pour le français, tapez 1. Pour le dioula, tapez 2. Pour le baoulé, tapez 3."
+P-ACC-1: "Allô, bonjour ma fille. C'est Tantie. Ici, personne ne te juge. Je ne te demande pas ton nom. Si tu es en danger là, maintenant, tape 9. Sinon, parle après le bip."
+P-ECO-1: "Hmm, je t'écoute."
+P-ECO-2: "D'accord. Attends un peu, je regarde."
+P-EMO-PEUR: "Eh, ma fille, n'aie pas peur. Tu n'es plus seule maintenant."
+P-EMO-NEUTRE: "D'accord. Écoute bien ce que je vais te dire."
+P-CONF-J01: "Ton mari te frappe, c'est ça ? Tape 1 pour oui, 2 pour non."
+P-CONF-J04: "C'est pour l'argent, il te prive de tout ? Tape 1 pour oui, 2 pour non."
+P-CONF-A01: "On veut te marier de force ? Tape 1 pour oui, 2 pour non."
+P-AGE: "Dis-moi, tu as moins de 18 ans ? Tape 1 pour oui, 2 pour non."
+P-CONF-U01: "Tu es en danger là, maintenant ? Tape 1 pour oui, 2 pour non."
+P-INC-1: "Pardon ma fille, je n'ai pas bien entendu. Tu peux redire ?"
+P-INC-2: "Tape 1 si ton mari te frappe. Tape 2 si c'est pour l'argent. Tape 3 si on veut te marier de force. Tape 9 si tu es en danger maintenant. Tape 0 pour parler à une conseillère."
+P-CONS: "Je peux envoyer un petit résumé à la conseillère, pour que tu ne répètes pas tout. Tape 1 si tu es d'accord, 2 si tu ne veux pas."
+P-TRF-1: "Je te passe une conseillère du 1308. Elle est là pour t'écouter. Reste en ligne."
+P-TRF-URG: "Je te passe tout de suite quelqu'un. Ne raccroche pas."
+P-FIN-1: "Tu as été courageuse d'appeler. Tu peux rappeler Tantie quand tu veux, jour et nuit. Prends soin de toi."
+P-SORTIE: "Merci d'avoir appelé. Au revoir."
+P-ATTENTE: "Je cherche pour vous, un petit instant."
