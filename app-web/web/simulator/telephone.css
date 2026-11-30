@@ -1,0 +1,327 @@
+/* Simulateur d'appel : un téléphone à touches des années 2000, dessiné en CSS (aucune image, aucune marque).
+   Tout est local : la police pixel VT323 (licence SIL OFL 1.1, voir polices/OFL.txt) est dans le dépôt. */
+@font-face {
+  font-family: "Pixel";
+  src: url("polices/VT323-Regular.woff2") format("woff2");
+  font-display: block;
+}
+
+:root {
+  /* Une seule unité pour tout le téléphone : il remplit la hauteur d'un vidéoprojecteur 1920×1080
+     et tient sur un portable 1366×768. */
+  --u: min(1vh, 0.85vw);
+  --lcd: #b9c98a;
+  --pixel: #1e2a10;
+  --encre: #1d1f24;
+  --verte: #2e7d32;
+  --rouge: #c62828;
+  --navy: #1f2a8a;
+  --bleu: #2b36b5;
+  --or: #f2b33d;
+  --gris: #555b7a;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 28% 45%, #3b4150 0%, #1b1d22 72%);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--encre);
+}
+
+.scene {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 0.95fr);
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  align-items: center;
+}
+
+/* ------------------------------------------------------------------ le téléphone */
+.telephone {
+  justify-self: center;
+  width: calc(var(--u) * 44);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--u) * 3.2) calc(var(--u) * 3) calc(var(--u) * 3.4);
+  background: linear-gradient(160deg, #40444c 0%, #24262b 45%, #16171a 100%);
+  border-radius: calc(var(--u) * 9) calc(var(--u) * 9) calc(var(--u) * 7) calc(var(--u) * 7);
+  box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, .6),
+              inset 0 2px 0 rgba(255, 255, 255, .08), inset 0 -4px 8px rgba(0, 0, 0, .55);
+}
+
+.ecouteur {
+  width: 32%;
+  height: calc(var(--u) * 1.3);
+  margin-bottom: calc(var(--u) * 2.4);
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, #0b0c0e 0 3px, #202227 3px 5px);
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.cadre-ecran {
+  width: 100%;
+  padding: calc(var(--u) * 1.8);
+  background: #0e0f11;
+  border-radius: calc(var(--u) * 2.4);
+  box-shadow: inset 0 0 0 2px #2c2f35;
+}
+
+.ecran {
+  height: calc(var(--u) * 30);
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4) calc(var(--u) * 0.5);
+  border-radius: calc(var(--u) * 0.6);
+  color: var(--pixel);
+  font-family: "Pixel", "Lucida Console", "Courier New", monospace;
+  background-color: var(--lcd);
+  /* grain des pixels et léger ombrage du verre */
+  background-image: linear-gradient(rgba(0, 0, 0, .04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0, 0, 0, .04) 1px, transparent 1px);
+  background-size: 3px 3px;
+  box-shadow: inset 0 0 calc(var(--u) * 2.2) rgba(0, 0, 0, .28);
+  overflow: hidden;
+}
+
+.barre-etat {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: calc(var(--u) * 3.2);
+  line-height: 1;
+}
+.reseau { display: flex; align-items: flex-end; gap: calc(var(--u) * 0.35); height: calc(var(--u) * 2.6); }
+.reseau i { width: calc(var(--u) * 0.65); background: var(--pixel); }
+.reseau i:nth-child(1) { height: 28%; }
+.reseau i:nth-child(2) { height: 52%; }
+.reseau i:nth-child(3) { height: 76%; }
+.reseau i:nth-child(4) { height: 100%; }
+.batterie {
+  position: relative;
+  width: calc(var(--u) * 3.8);
+  height: calc(var(--u) * 2);
+  padding: 2px;
+  border: 2px solid var(--pixel);
+}
+.batterie::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 28%;
+  width: 3px;
+  height: 44%;
+  background: var(--pixel);
+}
+.batterie i { display: block; width: 72%; height: 100%; background: var(--pixel); }
+
+.ecran-contenu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  text-align: center;
+}
+.ecran .grand { font-size: calc(var(--u) * 10); line-height: .85; }
+.ecran .moyen { font-size: calc(var(--u) * 5); line-height: 1; }
+.ecran .petit { font-size: calc(var(--u) * 3.6); line-height: 1; }
+.ecran .numero { font-size: calc(var(--u) * 5.6); line-height: 1; word-break: break-all; }
+.ecran .inverse { background: var(--pixel); color: var(--lcd); padding: 0 calc(var(--u) * 1.2); }
+/* Clignotement en vidéo inversée : le texte reste toujours lisible (vidéoprojecteur, captures). */
+.clignote { padding: 0 calc(var(--u) * 1.2); animation: clignote 1s steps(1) infinite; }
+@keyframes clignote { 50% { background: var(--pixel); color: var(--lcd); } }
+
+.touches-ecran {
+  display: flex;
+  justify-content: space-between;
+  min-height: calc(var(--u) * 3.6);
+  padding-top: 2px;
+  font-size: calc(var(--u) * 3.2);
+  border-top: 1px solid rgba(30, 42, 16, .25);
+}
+
+/* Touche verte, pavé de navigation (décoratif), touche rouge */
+.commandes {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  margin: calc(var(--u) * 2.6) 0 calc(var(--u) * 2.2);
+}
+.touche-appel {
+  height: calc(var(--u) * 6);
+  border: none;
+  border-radius: calc(var(--u) * 3);
+  background: linear-gradient(#e6e9ec, #b6bbc2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #6d727a, 0 5px 9px rgba(0, 0, 0, .45);
+}
+.touche-appel svg { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); }
+.verte svg { fill: var(--verte); }
+.rouge svg { fill: var(--rouge); }
+.navigation {
+  height: calc(var(--u) * 10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 46%;
+  background: linear-gradient(#e2e5e9, #a7acb4);
+  box-shadow: inset 0 0 0 calc(var(--u) * .45) #8b9098, 0 3px 7px rgba(0, 0, 0, .45);
+}
+.nav-centre {
+  width: 52%;
+  height: 52%;
+  border-radius: 40%;
+  background: linear-gradient(#f3f5f7, #c2c6cc);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+}
+
+/* Clavier */
+.clavier {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * 1.2) calc(var(--u) * 1.4);
+}
+.key {
+  height: calc(var(--u) * 6.4);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: calc(var(--u) * .6);
+  padding-top: calc(var(--u) * 1.3);
+  border: none;
+  border-radius: calc(var(--u) * 1.6);
+  background: linear-gradient(#eef0f3, #c3c7cd);
+  color: var(--encre);
+  font: 700 calc(var(--u) * 3.7)/1 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #7c818a, 0 5px 9px rgba(0, 0, 0, .45);
+}
+.key small { font-size: calc(var(--u) * 1.9); font-weight: 600; color: #3a3e46; letter-spacing: .5px; }
+
+/* Effet d'appui (souris, clavier de l'ordinateur) et focus visible */
+.key:active, .key.pressed, .touche-appel:active, .touche-appel.appuyee {
+  transform: translateY(2px);
+  background: linear-gradient(#d3d6da, #b0b5bc);
+  box-shadow: 0 1px 0 #7c818a, 0 2px 4px rgba(0, 0, 0, .45);
+}
+.key:focus-visible, .touche-appel:focus-visible {
+  outline: calc(var(--u) * .5) solid var(--or);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ panneau du jury */
+.panneau {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.panneau-tete h1 { margin: 0; color: var(--navy); font-size: clamp(20px, 1.6vw, 30px); }
+.panneau-tete h1 span { color: var(--gris); font-weight: 400; }
+.avertissement {
+  margin: 8px 0 6px;
+  padding: 6px 10px;
+  background: #fff4dc;
+  border: 1px solid #f2d08a;
+  border-radius: 8px;
+  color: #6b4a00;
+  font-size: clamp(12px, .8vw, 15px);
+}
+.legende { margin: 0; color: var(--gris); font-size: clamp(12px, .8vw, 15px); }
+.etat-technique { margin: 8px 0 0; color: #8a8fa8; font-size: 13px; }
+.panneau h2 { margin: 10px 0 6px; color: var(--navy); font-size: clamp(16px, 1.25vw, 22px); }
+
+.log {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: clamp(14px, 1.05vw, 19px);
+}
+.log li { margin-bottom: 6px; padding: 8px 10px; border-radius: 8px; line-height: 1.4; }
+/* Lignes techniques (audio manquant déjà signalé par le bandeau, motifs du moteur, temps de calcul) :
+   cachées tant que la case « Détails techniques » n'est pas cochée. */
+.log:not(.details) li.technique { display: none; }
+.log .ev { color: var(--gris); background: #f4f5fa; }
+.log .ev.demo { color: #7a4b00; background: #fff4dc; }
+.log .ev.alert { color: #fff; background: var(--rouge); font-weight: 600; }
+.log .say { background: #eef0fb; border-left: 4px solid var(--bleu); }
+.log .say b { color: var(--navy); }
+.log .tr { background: #fdecec; border: 1px solid #f3b3b3; }
+.log .tr pre { margin: 6px 0 0; white-space: pre-wrap; font-size: .9em; }
+.log time { margin-right: 6px; color: #8a8fa8; font-size: .8em; }
+.log .bandeau {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border: 1px solid #f2d08a;
+  border-radius: 6px;
+  background: #fff4dc;
+  color: #7a4b00;
+  font-size: .8em;
+}
+
+.ask { margin-top: 10px; }
+.ask label { display: block; margin-bottom: 6px; color: var(--navy); font-weight: 600; font-size: clamp(14px, 1vw, 18px); }
+.ask-ligne { display: flex; gap: 8px; }
+.ask input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9cde0;
+  border-radius: 10px;
+  font-size: clamp(14px, 1vw, 18px);
+}
+.ask button {
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: clamp(14px, 1vw, 17px);
+  cursor: pointer;
+}
+#send { background: var(--or); color: var(--encre); }
+.micro { background: var(--bleu); color: #fff; }
+.micro.recording { background: var(--or); color: var(--encre); }
+.ask input:disabled, .ask button:disabled { opacity: .45; cursor: not-allowed; }
+.ask input:focus-visible, .ask button:focus-visible, .panneau a:focus-visible, .sons input:focus-visible {
+  outline: 3px solid var(--or);
+  outline-offset: 2px;
+}
+
+.panneau-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 10px;
+  color: var(--gris);
+  font-size: 14px;
+}
+.panneau-pied a { color: var(--bleu); }
+
+/* Écran étroit : le panneau passe sous le téléphone, la page défile. */
+@media (max-width: 900px) {
+  :root { --u: min(1vh, 1.8vw); }
+  .scene { height: auto; grid-template-columns: 1fr; }
+  .panneau { height: auto; }
+  .log { max-height: 50vh; }
+}

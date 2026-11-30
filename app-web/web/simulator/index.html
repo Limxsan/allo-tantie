@@ -4,63 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Allô Tantie · Simulateur d'appel</title>
-<link rel="stylesheet" href="style.css">
+<script>
+  // Retour à l'ancienne interface, au cas où : /simulator/?ancien=1 (ou directement ancien.html).
+  if (new URLSearchParams(location.search).has("ancien")) location.replace("ancien.html");
+</script>
+<link rel="stylesheet" href="telephone.css">
 </head>
 <body>
-<header class="top">
-  <h1>Allô Tantie <span>· simulateur d'appel</span></h1>
-  <p class="notice">Simulateur : la ligne téléphonique réelle est prévue avec les opérateurs. Transfert vers le 1308 simulé. Données fictives uniquement.</p>
-</header>
+<main class="scene">
 
-<main class="layout">
-  <section class="phone" aria-label="Téléphone à touches simulé">
-    <div class="speaker" aria-hidden="true"></div>
-    <div class="screen" aria-live="polite">
-      <div id="status" class="status">Prêt</div>
-      <div id="timer" class="timer">00:00</div>
-      <div id="hint" class="hint">Appuyez sur le bouton vert : Tantie rappelle</div>
+  <!-- Le téléphone à touches. Son écran ne montre que ce qu'un vrai téléphone afficherait. -->
+  <section class="telephone" aria-label="Téléphone à touches simulé">
+    <div class="ecouteur" aria-hidden="true"></div>
+    <div class="cadre-ecran">
+      <div class="ecran" role="status" aria-live="polite" aria-label="Écran du téléphone">
+        <div class="barre-etat" aria-hidden="true">
+          <span class="reseau"><i></i><i></i><i></i><i></i></span>
+          <span id="ecran-heure" class="heure-barre">--:--</span>
+          <span class="batterie"><i></i></span>
+        </div>
+        <div id="ecran-contenu" class="ecran-contenu"></div>
+        <div class="touches-ecran" aria-hidden="true">
+          <span id="ecran-gauche"></span><span id="ecran-droite"></span>
+        </div>
+      </div>
     </div>
-    <div class="calls">
-      <button id="answer" class="call-btn green" aria-label="Décrocher : Tantie rappelle">
+
+    <div class="commandes">
+      <button id="verte" class="touche-appel verte" type="button" aria-label="Touche verte : appeler ou décrocher (Entrée)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg>
       </button>
-      <button id="mic" class="call-btn mic" disabled aria-label="Maintenir pour parler" title="Disponible quand Tantie attend la question">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>
-      </button>
-      <button id="hangup" class="call-btn red" aria-label="Raccrocher">
+      <div class="navigation" aria-hidden="true"><span class="nav-centre"></span></div>
+      <button id="hangup" class="touche-appel rouge" type="button" aria-label="Touche rouge : raccrocher (Échap)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.3 11.3 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.08a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7c4.5 0 8.6 1.75 11.71 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.66-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9z"/></svg>
       </button>
     </div>
-    <div class="keypad" role="group" aria-label="Clavier">
-      <button class="key" data-key="1">1<small>&nbsp;</small></button>
-      <button class="key" data-key="2">2<small>ABC</small></button>
-      <button class="key" data-key="3">3<small>DEF</small></button>
-      <button class="key" data-key="4">4<small>GHI</small></button>
-      <button class="key" data-key="5">5<small>JKL</small></button>
-      <button class="key" data-key="6">6<small>MNO</small></button>
-      <button class="key" data-key="7">7<small>PQRS</small></button>
-      <button class="key" data-key="8">8<small>TUV</small></button>
-      <button class="key danger" data-key="9" aria-label="9, danger">9<small>DANGER</small></button>
-      <button class="key" data-key="*">*<small>&nbsp;</small></button>
-      <button class="key help" data-key="0" aria-label="0, conseillère">0<small>CONSEILLÈRE</small></button>
-      <button class="key" data-key="#">#<small>&nbsp;</small></button>
+
+    <div class="clavier" role="group" aria-label="Clavier du téléphone">
+      <button class="key" type="button" data-key="1" aria-label="Touche 1">1<small>&nbsp;</small></button>
+      <button class="key" type="button" data-key="2" aria-label="Touche 2, a b c">2<small>abc</small></button>
+      <button class="key" type="button" data-key="3" aria-label="Touche 3, d e f">3<small>def</small></button>
+      <button class="key" type="button" data-key="4" aria-label="Touche 4, g h i">4<small>ghi</small></button>
+      <button class="key" type="button" data-key="5" aria-label="Touche 5, j k l">5<small>jkl</small></button>
+      <button class="key" type="button" data-key="6" aria-label="Touche 6, m n o">6<small>mno</small></button>
+      <button class="key" type="button" data-key="7" aria-label="Touche 7, p q r s">7<small>pqrs</small></button>
+      <button class="key" type="button" data-key="8" aria-label="Touche 8, t u v">8<small>tuv</small></button>
+      <button class="key" type="button" data-key="9" aria-label="Touche 9, w x y z">9<small>wxyz</small></button>
+      <button class="key" type="button" data-key="*" aria-label="Touche étoile">*<small>+</small></button>
+      <button class="key" type="button" data-key="0" aria-label="Touche 0">0<small>&#9251;</small></button>
+      <button class="key" type="button" data-key="#" aria-label="Touche dièse">#<small>&nbsp;</small></button>
     </div>
-    <form id="ask" class="ask" autocomplete="off">
-      <label for="question">Question écrite (canal écrit)</label>
-      <div class="ask-row">
-        <input id="question" type="text" maxlength="500" placeholder="Ex. : Mon mari me bat" disabled>
-        <button id="send" type="submit" disabled>Envoyer</button>
-      </div>
-    </form>
   </section>
 
-  <section class="panel" aria-label="Ce qui se passe (vue du jury)">
-    <h2>Ce qui se passe</h2>
-    <p class="panel-sub">Vue réservée à la démonstration : ce que Tantie dit, les fiches lues et leurs sources.</p>
+  <!-- Le panneau du jury : hors de l'écran du téléphone. -->
+  <aside class="panneau" aria-label="Ce qui se passe (vue du jury)">
+    <header class="panneau-tete">
+      <h1>Allô Tantie <span>· simulateur d'appel</span></h1>
+      <p class="avertissement">Simulateur : la ligne téléphonique réelle est prévue avec les opérateurs. Transfert vers le 1308 simulé. Données fictives uniquement.</p>
+      <p class="legende">Composer un numéro puis la touche verte (Entrée) · touche rouge (Échap) pour raccrocher · <b>9</b> = danger à tout moment · <b>0</b> = conseillère · <b>#</b> = sortie rapide</p>
+    </header>
+
+    <div class="etat-technique" aria-live="polite">
+      <span id="status">Prêt</span> · <span id="timer">00:00</span> · <span id="hint"></span>
+    </div>
+
+    <h2>Ce que dit Tantie (sous-titres)</h2>
     <ol id="log" class="log"></ol>
-  </section>
+
+    <form id="ask" class="ask" autocomplete="off">
+      <label for="question">Ce que dit la femme</label>
+      <div class="ask-ligne">
+        <input id="question" type="text" maxlength="500" placeholder="Ex. : Mon mari me bat" disabled>
+        <button id="send" type="submit" disabled>Envoyer</button>
+        <button id="mic" class="micro" type="button" disabled aria-label="Parler : maintenir pour parler, relâcher pour envoyer">Parler</button>
+      </div>
+    </form>
+
+    <footer class="panneau-pied">
+      <label class="sons"><input id="sons" type="checkbox" checked> Sons du téléphone (bips des touches, sonneries)</label>
+      <label class="sons"><input id="details" type="checkbox"> Détails techniques</label>
+      <span id="console-lien"><a id="lien-console" href="#" target="_blank" rel="noopener">Console de l'écoutante</a></span>
+      <a href="ancien.html">Ancienne interface</a>
+    </footer>
+  </aside>
 </main>
+
+<!-- Bouton utilisé par app.js pour démarrer l'appel du serveur : le téléphone le déclenche quand elle décroche. -->
+<button id="answer" type="button" hidden tabindex="-1">Décrocher</button>
 <audio id="player" preload="auto"></audio>
 <script src="app.js"></script>
+<script src="telephone.js"></script>
 </body>
 </html>

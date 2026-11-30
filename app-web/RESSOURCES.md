@@ -30,6 +30,13 @@ Les licences des modèles ont été vérifiées le 29 novembre 2026 sur leur pag
 | pytest | Tests | À VÉRIFIER (MIT attendu) |
 | psutil | Mesure de la mémoire dans le script de vérification | À VÉRIFIER (BSD-3-Clause attendu) |
 
+## Interface du simulateur (téléphone à touches)
+
+| Ressource | Usage | Licence |
+| --- | --- | --- |
+| Police VT323 (Peter Hull) | Texte de l'écran du téléphone simulé ; fichier local `web/simulator/polices/`, aucun appel à internet | SIL Open Font License 1.1 (texte joint : `web/simulator/polices/OFL.txt`) |
+| Playwright pour Python, avec le Chrome installé | Essais des 5 scènes dans un vrai navigateur et captures d'écran (outil de développement : ni dans le dépôt, ni dans l'image Docker) | Apache-2.0 |
+
 ## Services externes
 
 | Ressource | Statut |

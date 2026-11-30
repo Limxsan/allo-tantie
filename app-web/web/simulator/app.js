@@ -56,7 +56,12 @@ function startTimer() {
 
 function playNext() {
   const item = queue.shift();
-  if (!item) { setScreen(callId ? "En ligne" : "Appel terminé", callId ? "Tapez une touche" : ""); startSilence(); return; }
+  if (!item) {
+    setScreen(callId ? "En ligne" : "Appel terminé", callId ? "Tapez une touche" : "");
+    startSilence();
+    document.dispatchEvent(new CustomEvent("simulateur:fin-lecture"));   // pour le téléphone (index.html)
+    return;
+  }
   setScreen("Tantie parle…", item.code);
   if (!item.url) { playNext(); return; }
   player.src = item.url;
@@ -85,6 +90,7 @@ function handle(reply) {
   callState = reply.state; callLang = reply.lang; attend = reply.attend; delai = reply.delai_s;
   if (reply.ended) { callId = null; clearInterval(timerHandle); }
   updateMic();
+  document.dispatchEvent(new CustomEvent("simulateur:reponse", { detail: reply }));   // pour le téléphone (index.html)
   playNext();
 }
 
