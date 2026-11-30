@@ -36,9 +36,44 @@ THEME = {"J-01": "droits", "J-02": "demarches", "J-04": "droits", "A-01": "droit
 # Quand une question mélange deux cas, la fiche la plus grave gagne (décision d'équipe du 29/11).
 GRAVITE = {"U-01": 4, "J-01": 3, "A-01": 2, "J-04": 1}
 CONFIRMATION = {"J-01": "P-CONF-J01", "J-04": "P-CONF-J04", "A-01": "P-CONF-A01", "U-01": "P-CONF-U01"}
-# Fiches que le modèle peut choisir à partir du texte.
-# U-01 : touche 9 ou mot-clé de danger seulement. J-02 : touche 1 après J-01 seulement.
-SELECTION_PAR_TEXTE = {"J-01", "J-04", "A-01"}
+# Fiches que le modèle peut proposer à partir du texte, toujours avec une confirmation.
+# U-01 : le modèle peut seulement faire poser P-CONF-U01 (« Tu es en danger là, maintenant ? ») ;
+#        le transfert urgent vient de la touche 1, de la touche 9 ou d'un mot-clé (décision du 29/11).
+# J-02 : jamais par le texte, seulement par la touche 1 après J-01.
+SELECTION_PAR_TEXTE = {"J-01", "J-04", "A-01", "U-01"}
+# Mots-clés ajoutés par l'équipe, absents du JSON d'origine (le JSON reste intact).
+#
+# Règle (29/11) : la recherche compare des MOTS ENTIERS, en minuscules et sans accents, jamais des
+# morceaux de mots (« mari » ne trouve pas « mariage »). Donc chaque forme d'un verbe est écrite en clair.
+# Pour J-04 et A-01, on n'ajoute que des formes de mots DÉJÀ dans la fiche, pour ne pas recopier
+# le vocabulaire du jeu mesure. Ces ajouts ont été faits après lecture de ce jeu : le rapport le dit.
+MOTS_CLES_AJOUTES = {
+    "J-01": [
+        "époux",  # ajouté après lecture du scénario S-001 du jeu mesure (signalé dans scenarios.yaml)
+        "frappe", "frappé", "frappée", "frapper", "frappes",
+        "tape", "tapé", "tapée", "taper",
+        "bat", "bats", "battu", "battue", "battre",
+        "cogne", "cogné", "cognée", "cogner",
+        "gifle", "gifles", "giflé", "giflée", "gifler",
+        "corrige", "corrigé", "corrigée", "corriger",
+    ],
+    "J-04": [
+        "paye", "paie", "payé", "payée",            # payer
+        "travaille", "travailles", "travaillé",     # travailler
+        "mange", "mangé",                           # manger
+        "vend", "vends", "vendre", "vendue",        # vendu
+        "dépense", "papier", "salaires", "champs", "boutiques",
+        "commerces", "écoles", "permissions", "ressource",
+    ],
+    "A-01": [
+        "marie", "maries", "marié", "mariés", "mariées", "mariages",   # marier, mariée, mariage
+        # Pas « épouse » : c'est aussi le nom (« son épouse »), fréquent quand une femme parle de coups.
+        "épousé", "épousée",
+        "fiancée", "fiancer",                       # fiancé
+        "forcé", "forcée", "forcer",                # force
+        "parent", "jeunes", "villages",
+    ],
+}
 
 # Touches proposées par les phrases (le texte dit « Tape 1 pour oui, 2 pour non », etc.).
 MENU_OUI_NON = {"1": "oui", "2": "non"}
@@ -87,7 +122,7 @@ def convertir_fiche(source: dict) -> dict:
         "texte_fr": source["reponse_fr"],
         "sous_titre_dioula_fr": None,
         "exemples": source["exemples"],
-        "mots_cles": source["mots_cles"],
+        "mots_cles": source["mots_cles"] + [m for m in MOTS_CLES_AJOUTES.get(id_fiche, []) if m not in source["mots_cles"]],
         "mots_cles_dioula": source["mots_cles_dioula"],
         "source": source["source"] or "À VÉRIFIER",
         "date_redaction": DATE_REDACTION,

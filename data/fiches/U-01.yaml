@@ -8,7 +8,7 @@ theme: urgence
 cas_demo: 0
 danger: true
 gravite: 4
-selection_par_texte: false
+selection_par_texte: true
 phrase_confirmation: P-CONF-U01
 texte_fr: 'Vous avez bien fait d''appeler. Votre sécurité passe en premier. Si vous pouvez, éloignez-vous de cette personne : allez chez une voisine, chez de la famille ou dans un endroit où il y a du monde. Si vous êtes blessée, allez au centre de santé le plus proche. Le 1308 vous répond jour et nuit. Restez en ligne, je vous passe tout de suite une conseillère.'
 sous_titre_dioula_fr: null

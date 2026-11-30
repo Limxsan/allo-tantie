@@ -33,7 +33,7 @@ Versions exactes dans `requirements-moteur.txt`. Licences lues dans les métadon
 
 | Ressource | Usage | Statut |
 |---|---|---|
-| Voix d'une locutrice native dioula | Audios des fiches et des phrases du parcours | Consentement écrit : À VÉRIFIER (rôle 3) |
+| Voix d'une locutrice native dioula | Audios des fiches et des phrases du parcours | Consentement écrit à obtenir (rôle 3), pour l'usage « démo du hackathon et dépôt privé de l'équipe ». Le dépôt GitHub reste privé pendant le hackathon. |
 | Textes des fiches (`fiches_demo.json`) | Contenu lu à l'appelante | Fiches de démonstration, **non relues** par un(e) juriste à ce jour |
 
 ## Assistants d'IA utilisés pour préparer le projet

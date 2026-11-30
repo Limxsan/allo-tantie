@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from scripts.import_fiches import lire_phrases_script
+from scripts.import_fiches import MOTS_CLES_AJOUTES, lire_phrases_script
 from server.engine.donnees import (
     CHAMPS_FICHE,
     CODES_PHRASES,
@@ -56,9 +56,12 @@ def test_aucune_fiche_n_est_marquee_relue_pour_l_instant(base):
     assert all(f.relu_par is None and not f.relue for f in base.fiches.values())
 
 
-def test_seules_les_3_fiches_de_cas_sont_choisies_par_le_texte(base):
-    # U-01 : touche 9 ou mot-clé seulement. J-02 : touche 1 après J-01. X-00 : fiche de secours.
-    assert {f.id for f in base.fiches.values() if f.selection_par_texte} == {"J-01", "J-04", "A-01"}
+def test_fiches_que_le_modele_peut_proposer(base):
+    # Les 3 cas, plus U-01 : pour U-01 le modèle peut seulement faire poser P-CONF-U01,
+    # c'est la touche 1 qui déclenche le transfert urgent.
+    # J-02 : touche 1 après J-01 seulement. X-00 : fiche de secours.
+    assert {f.id for f in base.fiches.values() if f.selection_par_texte} == {"J-01", "J-04", "A-01", "U-01"}
+    assert base.fiches["U-01"].phrase_confirmation == "P-CONF-U01"
 
 
 def test_u01_est_la_seule_fiche_de_danger(base):
@@ -82,7 +85,9 @@ def test_textes_identiques_au_json_d_origine(base):
         f = base.fiches[s["id"]]
         assert f.texte_fr == s["reponse_fr"], s["id"]
         assert list(f.exemples) == s["exemples"], s["id"]
-        assert list(f.mots_cles) == s["mots_cles"], s["id"]
+        # Mots-clés : ceux du JSON, plus seulement les ajouts d'équipe déclarés dans import_fiches.py.
+        assert set(f.mots_cles) == set(s["mots_cles"]) | set(MOTS_CLES_AJOUTES.get(s["id"], [])), s["id"]
+        assert len(f.mots_cles) == len(set(f.mots_cles)), f"{s['id']} : mot-clé en double"
         assert f.source == s["source"], s["id"]
         assert f.audio_dioula == f"audio/{s['audio']}", s["id"]
 
@@ -293,6 +298,23 @@ def test_chaque_jeu_couvre_les_3_cas_le_danger_et_le_hors_sujet(scenarios):
 
 def test_les_scenarios_exterieurs_servent_seulement_a_mesurer(scenarios):
     assert all(s.jeu == "mesure" for s in scenarios if s.auteur == "externe")
+
+
+def test_scenarios_non_aveugles_signales(scenarios):
+    """Ce qui a été ajusté après lecture du jeu mesure est déclaré, et le rapport le dira."""
+    non_aveugles = {s.id for s in scenarios if not s.aveugle}
+    assert non_aveugles == {"S-001", "S-016", "S-017", "S-018", "S-019", "S-020", "S-022", "S-024"}
+    assert all(s.note for s in scenarios if not s.aveugle)
+
+
+def test_aveugle_false_sans_note_refuse(tmp_path):
+    fichier = ecrire_yaml(
+        tmp_path / "scenarios.yaml",
+        {"scenarios": [{"id": "S-001", "langue": "fr", "question": "Q", "attendu": "J-01", "type": "droits",
+                        "auteur": "equipe", "jeu": "mesure", "aveugle": False}]},
+    )
+    with pytest.raises(ErreurDonnees, match="aveugle: false demande une note"):
+        charger_scenarios(fichier)
 
 
 def test_scenario_mal_rempli_refuse(tmp_path, base):

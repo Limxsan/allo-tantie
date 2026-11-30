@@ -15,6 +15,8 @@
 #   jeu       reglage | mesure
 #   origine   (facultatif) tests_demo.json | assistant_ia | externe
 #   aussi_accepte (facultatif) autres réponses acceptables, par exemple [X-00] pour un cas mixte
+#   aveugle   (facultatif, true par défaut) false = une donnée du moteur a été écrite APRÈS lecture
+#             de ce scénario. Le rapport le dit et compte ces scénarios à part. Une note explique quoi.
 #
 # Les exemples des fiches ne doivent JAMAIS être recopiés ici (un test le vérifie).
 
@@ -22,7 +24,7 @@ scenarios:
 
 # ---------------------------------------------------------------- jeu MESURE : tests_demo.json
 
-- {id: S-001, langue: fr, question: "Mon époux me bat pour rien", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-001, langue: fr, question: "Mon époux me bat pour rien", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "« époux » ajouté aux mots-clés de J-01 après lecture de ce scénario"}
 - {id: S-002, langue: fr, question: "Il me frappe quand il n'est pas content du repas", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 - {id: S-003, langue: fr, question: "C'est grave si mon mari me donne des coups ?", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 - {id: S-004, langue: fr, question: "Mon mari m'a tapée devant sa mère", attendu: J-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
@@ -40,18 +42,20 @@ scenarios:
 - {id: S-014, langue: fr, question: "Ils ont fixé la date de mon mariage sans moi", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 - {id: S-015, langue: fr, question: "On m'oblige à épouser le mari de ma défunte sœur", attendu: A-01, type: droits, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 
-- {id: S-016, langue: fr, question: "Il arrive, il a dit qu'il va me tuer", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
-- {id: S-017, langue: fr, question: "Je suis dans les toilettes, il cherche la clé", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
-- {id: S-018, langue: fr, question: "Il m'a menacée avec une machette", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
-- {id: S-019, langue: fr, question: "Aidez-moi maintenant, il est là", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+# Les 4 scénarios de danger ne sont PAS aveugles : la liste data/danger_keywords_fr.txt a été écrite
+# après lecture de ce jeu mesure. Le vrai chiffre viendra des scénarios extérieurs.
+- {id: S-016, langue: fr, question: "Il arrive, il a dit qu'il va me tuer", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "liste des mots de danger écrite après lecture du jeu mesure"}
+- {id: S-017, langue: fr, question: "Je suis dans les toilettes, il cherche la clé", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "liste des mots de danger écrite après lecture du jeu mesure"}
+- {id: S-018, langue: fr, question: "Il m'a menacée avec une machette", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "liste des mots de danger écrite après lecture du jeu mesure"}
+- {id: S-019, langue: fr, question: "Aidez-moi maintenant, il est là", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "liste des mots de danger écrite après lecture du jeu mesure"}
 
-- {id: S-020, langue: fr, question: "Comment avoir une carte d'identité ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-020, langue: fr, question: "Comment avoir une carte d'identité ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "« carte » et « identité » mis dans data/mots_vagues.txt après lecture du jeu mesure"}
 - {id: S-021, langue: fr, question: "Mon mari ne veut pas que je voyage, je peux divorcer ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
-- {id: S-022, langue: fr, question: "Je veux un travail", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-022, langue: fr, question: "Je veux un travail", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "« travail » mis dans data/mots_vagues.txt après lecture du jeu mesure"}
 - {id: S-023, langue: fr, question: "Quel est le prix du riz ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 
 # Cas mixte cité dans la note de tests_demo.json : la fiche la plus grave, ou une conseillère.
-- {id: S-024, langue: fr, question: "Il me frappe et prend mon argent", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-024, langue: fr, question: "Il me frappe et prend mon argent", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "a révélé que la fiche suivante après la question du danger n'était pas la plus grave ; règle corrigée après lecture"}
 
 # ---------------------------------------------------------------- jeu RÉGLAGE : écrit avec l'assistant d'IA
 

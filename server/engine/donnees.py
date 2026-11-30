@@ -104,6 +104,7 @@ CHAMPS_SCENARIO: dict[str, tuple[type, ...]] = {
 CHAMPS_SCENARIO_FACULTATIFS: dict[str, tuple[type, ...]] = {
     "origine": (str,),
     "aussi_accepte": (list,),
+    "aveugle": (bool,),   # false = une donnée du moteur a été écrite après lecture de ce scénario
     "note": (str,),
 }
 
@@ -166,6 +167,7 @@ class Base:
     phrases: dict[str, Phrase]
     danger_fr: tuple[str, ...]
     danger_dioula: tuple[str, ...]
+    mots_vagues: tuple[str, ...] = ()   # mots-clés qui ne comptent pas comme indice (data/mots_vagues.txt)
 
 
 @dataclass(frozen=True)
@@ -181,6 +183,7 @@ class Scenario:
     jeu: str
     origine: str | None = None
     aussi_accepte: tuple[str, ...] = ()
+    aveugle: bool = True   # False : le moteur a été ajusté après lecture de ce scénario (dit dans le rapport)
     note: str | None = None
 
 
@@ -374,6 +377,7 @@ def charger_base(dossier_data: Path = DOSSIER_DATA) -> Base:
     phrases = charger_phrases(dossier_data / "phrases.yaml")
     danger_fr = charger_mots_cles(dossier_data / "danger_keywords_fr.txt")
     danger_dioula = charger_mots_cles(dossier_data / "danger_keywords_dioula.txt")
+    mots_vagues = charger_mots_cles(dossier_data / "mots_vagues.txt")
 
     erreurs = []
     for id_fiche in FICHES_OBLIGATOIRES:
@@ -393,7 +397,8 @@ def charger_base(dossier_data: Path = DOSSIER_DATA) -> Base:
                 erreurs.append(f"{p.code} : la touche {touche} mène à une cible inconnue : {cible}")
     if erreurs:
         raise ErreurDonnees("\n".join(erreurs))
-    return Base(fiches=fiches, phrases=phrases, danger_fr=danger_fr, danger_dioula=danger_dioula)
+    return Base(fiches=fiches, phrases=phrases, danger_fr=danger_fr, danger_dioula=danger_dioula,
+                mots_vagues=mots_vagues)
 
 
 # ---------------------------------------------------------------- scénarios de test
@@ -423,6 +428,8 @@ def charger_scenarios(fichier: Path = FICHIER_SCENARIOS, fiches: dict[str, Fiche
             for nom, possibles in (("langue", LANGUES), ("type", TYPES_SCENARIO), ("auteur", AUTEURS), ("jeu", JEUX)):
                 if d[nom] not in possibles:
                     e.append(f"{ou} : {nom} inconnu : {d[nom]} (possibles : {', '.join(sorted(possibles))})")
+            if d.get("aveugle") is False and not d.get("note"):
+                e.append(f"{ou} : aveugle: false demande une note qui explique ce qui a été ajusté")
             if fiches is not None:
                 for cible in [d["attendu"], *d.get("aussi_accepte", [])]:
                     if cible not in fiches:
