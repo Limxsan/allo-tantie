@@ -68,7 +68,7 @@ def noter(prepares, selecteur: Selecteur, version: str, parametres: ParametresSe
     compte: Counter = Counter()
     echecs = []
     for scenario, danger, mesures in prepares:
-        resultat = None if danger else selecteur.decider(mesures, parametres)
+        resultat = selecteur.decider(mesures, parametres)   # même avec un mot de danger : la fiche en réserve
         premier, suivante = obtenu(danger, resultat)
         verdict = juger(scenario, premier, suivante)
         compte[verdict] += 1

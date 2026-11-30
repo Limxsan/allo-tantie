@@ -35,7 +35,7 @@ def test_sans_le_modele_les_5_scenes_aboutissent(base):
     texte = "\n".join(lignes)
     assert "[Femme] tape 9" in texte            # danger à demi-mot sans modèle : elle tape 9
     assert texte.count("[Console de l'écoutante] JSON reçu") == 5
-    assert "Ton mari te frappe, c'est ça ?" in texte and "audio à venir" in texte
+    assert "Ton mari te frappe, c'est ça ?" in texte and "audio dioula à venir" in texte
 
 
 def test_en_production_l_ecart_est_signale():

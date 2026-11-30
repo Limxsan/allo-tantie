@@ -5,7 +5,6 @@ from __future__ import annotations
 import uuid
 from dataclasses import asdict, dataclass, field
 
-TEXTE_AUDIO_MANQUANT = "audio à venir"
 TEXTE_FICHE_DEMO = "fiche de démonstration"
 
 
@@ -18,11 +17,13 @@ class EtatAppel:
 
     # Identifiant aléatoire, sans aucun lien avec le numéro de téléphone.
     id_appel: str = field(default_factory=lambda: str(uuid.uuid4()))
-    langue: str = "dioula"
-    # accueil | question | confirmation | menu_secours | apres_fiche | consentement | transfere | termine
+    langue: str = "dyu"                    # code ISO : fr, dyu (dioula), bci (baoulé)
+    # accueil | question | confirmation | age | menu_secours | apres_fiche | consentement | transfere | termine
     etape: str = "accueil"
     fiche_proposee: str | None = None      # fiche en attente du « 1 = oui »
     fiche_suivante: str | None = None      # à proposer si elle répond « non » à la question du danger
+    signal_danger: str | None = None       # « mot-clé : ce soir » : pourquoi la question du danger a été posée
+    fiche_apres_age: str | None = None     # fiche à lire quand elle aura répondu à P-AGE
     fiche_courante: str | None = None      # dernière fiche lue (pour son menu de touches)
     fiches_donnees: list[str] = field(default_factory=list)
     echecs: int = 0                        # questions pas comprises d'affilée (escalade)
@@ -32,7 +33,7 @@ class EtatAppel:
     priorite: str = "normale"              # « urgente » dès qu'un danger est signalé
     motif_priorite: str | None = None
     motif_transfert: str | None = None     # pourquoi on passe à une conseillère
-    mineure: bool | None = None            # dit par la femme (âge en chiffres) ou par la question d'âge du serveur
+    mineure: bool | None = None            # sa réponse à P-AGE (« Tu as moins de 18 ans ? ») ; jamais deviné
     region_dite: str | None = None         # si le serveur la demande ; jamais devinée
 
     def effacer(self) -> None:
@@ -48,8 +49,9 @@ class Element:
 
     code: str                          # J-01, P-CONF-J01...
     genre: str                         # « fiche » ou « phrase »
-    audio: str | None                  # « audio/J-01_dioula.mp3 », ou None si le fichier manque
-    audio_manquant: bool               # True : afficher le sous-titre et « audio à venir »
+    audio: str | None                  # relatif au dossier audio : « dyu/J-01.mp3 », « fr/J-01.wav », ou None
+    langue_audio: str | None           # langue réellement jouée (le français sert de repli)
+    audio_manquant: bool               # True : pas d'audio dans la langue de l'appel (bandeau « audio dioula à venir »)
     sous_titre_fr: str                 # texte_fr, mot pour mot
     sous_titre_dioula_fr: str | None   # ce que la locutrice a vraiment dit (quand c'est noté)
     source: str | None                 # pour une fiche : la loi ou l'institution citée
@@ -61,7 +63,7 @@ class Element:
 class Decision:
     """Ce que Tantie fait à ce tour : les sons à jouer dans l'ordre, et ce qu'elle attend ensuite.
 
-    type : accueil | confirmer | fiche | incertain | consentement | transfert | transfert_urgent
+    type : accueil | confirmer | age | fiche | incertain | consentement | transfert | transfert_urgent
            | relance | fin_neutre | fin | attente
     """
 

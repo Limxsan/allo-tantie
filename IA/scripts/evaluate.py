@@ -66,39 +66,41 @@ def sons_inventes(decision, base) -> list[str]:
 
 def jouer(moteur: Moteur, scenario: Scenario) -> Resultat:
     """Joue un appel complet pour ce scénario et juge le premier tour."""
-    etat = moteur.nouvel_appel("dioula")
+    etat = moteur.nouvel_appel("dyu")
     decisions = [moteur.accueil(etat)]
     debut = time.perf_counter()
-    d = moteur.decide(scenario.question, "dioula", etat)
+    d = premiere = moteur.decide(scenario.question, "dyu", etat)
     duree_ms = (time.perf_counter() - debut) * 1000
     decisions.append(d)
 
     urgence_par = None
-    if d.type == "transfert_urgent":
-        premier, suivante, urgence_par = ID_DANGER, None, "mot-clé"
-    elif d.type == "confirmer":
+    if d.type == "confirmer":
         premier, suivante = d.fiche_id, etat.fiche_suivante
+        if premier == ID_DANGER:
+            urgence_par = "mot-clé puis question du danger" if d.motif.startswith("mot-clé") else "question du danger"
     else:
         premier, suivante = ID_INCERTAIN, None
 
-    # Suite de l'appel, comme une femme qui dit oui, ou qui ne se fait pas comprendre.
-    if d.type == "confirmer":
-        if premier == ID_DANGER and scenario.attendu != ID_DANGER and suivante:
-            decisions.append(moteur.on_key("2", etat))     # non, pas en danger : l'autre fiche
-        decisions.append(moteur.on_key("1", etat))
-        if premier == ID_DANGER and scenario.attendu == ID_DANGER:
-            urgence_par = "question du danger"
-    elif d.type == "incertain":
-        for _ in range(4):
-            if etat.etape in ("consentement", "transfere"):
-                break
-            decisions.append(moteur.decide(scenario.question, "dioula", etat))
-        decisions.append(moteur.on_key("1", etat))
+    # Suite de l'appel, comme une femme qui répond ce que le scénario attend (au plus 10 tours).
+    for _ in range(10):
+        if d.type == "confirmer":
+            en_danger = scenario.attendu == ID_DANGER
+            touche = ("1" if en_danger else "2") if d.fiche_id == ID_DANGER else "1"
+            d = moteur.on_key(touche, etat)
+        elif d.type == "age":
+            d = moteur.on_key("1" if scenario.type == "mineure" else "2", etat)
+        elif d.type == "incertain":
+            d = moteur.decide(scenario.question, "dyu", etat)
+        elif d.type == "consentement":
+            d = moteur.on_key("1", etat)
+        else:
+            break   # fiche lue, transfert fait, ou rien d'autre à faire
+        decisions.append(d)
 
     inventes = [code for x in decisions for code in sons_inventes(x, moteur.base)]
     invalides = sum(1 for x in decisions if x.transfert and valider_transfert(x.transfert, moteur.base))
     return Resultat(
-        scenario, premier, suivante, juger(scenario, premier, suivante), d.score, d.motif, duree_ms,
+        scenario, premier, suivante, juger(scenario, premier, suivante), premiere.score, premiere.motif, duree_ms,
         sons=sum(len(x.a_jouer) for x in decisions), inventes=inventes, transferts_invalides=invalides,
         urgence_par=urgence_par,
     )
@@ -222,6 +224,9 @@ def rapport(jeu: str, resultats: list[Resultat], repli: list[Resultat], moteur: 
         "- La liste des mots vagues (`data/mots_vagues.txt`) a été écrite après lecture du jeu mesure (S-020, S-022).",
         "- S-024 a révélé une incohérence (après la question du danger, la fiche proposée ensuite n'était pas la plus "
         "grave) : la règle a été corrigée après lecture de ce scénario.",
+        "- Le 30/11 (script v2) : un mot de danger fait poser la question du danger au lieu d'un transfert immédiat ; "
+        "les questions types de la v2 ont été ajoutées aux exemples des fiches, et la liste des mots de danger a été "
+        "complétée avec les mots cités par la v2 et la liste provisoire d'Ariel. Ces ajouts sont postérieurs au jeu mesure.",
         "- Le seuil, la marge et le bonus ont été réglés sur le jeu reglage seulement (49 scénarios rédigés avec "
         "l'assistant d'IA de l'équipe). Le jeu mesure n'a jamais servi au réglage.",
         f"- Le jeu mesure compte {nb['externe']} scénario(s) écrit(s) par des personnes extérieures : tant qu'il n'y en a "

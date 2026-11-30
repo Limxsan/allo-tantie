@@ -2,12 +2,14 @@
 
 Affiche :
 - le MODE (demo ou production), en grand ;
-- pour chaque fiche et chaque phrase P-* : l'audio présent ou manquant, et sa durée ;
-- les fichiers au mauvais format (.ogg, .wav...) à convertir en mp3, et les noms inconnus ;
+- pour chaque fiche et chaque phrase : l'audio dioula (audio/dyu/<CODE>.mp3|wav) et le repli
+  français (audio/fr/<CODE>.mp3|wav), avec leur durée ;
+- les fichiers au mauvais format (.ogg, .m4a...) à convertir en mp3, et les noms inconnus ;
 - si le modèle d'embeddings et le seuil réglé sont là.
 
-Un audio manquant n'empêche pas la démo : le simulateur affiche le sous-titre et « audio à venir ».
-Pour ajouter un audio : déposer audio/<code>_dioula.mp3 (ex. audio/J-01_dioula.mp3). Rien d'autre.
+Un audio dioula manquant n'empêche pas la démo : le français est joué, et le simulateur affiche
+« audio dioula à venir ». Pour ranger les fichiers de la locutrice (J-01_dioula.mp3) :
+scripts/ranger_audios.py.
 
 Usage :
     .venv\\Scripts\\python scripts/check_audios.py
@@ -24,20 +26,24 @@ if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
 from moteur import config  # noqa: E402
-from moteur.audio import DOSSIER_AUDIO, chemin_audio  # noqa: E402
+from moteur.audio import DOSSIER_AUDIO_PAR_DEFAUT, EXTENSIONS  # noqa: E402
 from moteur.donnees import Base, charger_base  # noqa: E402
 
-AUTRES_FORMATS = (".ogg", ".opus", ".wav", ".m4a", ".aac", ".amr", ".3gp", ".MP3")
+AUTRES_FORMATS = (".ogg", ".opus", ".m4a", ".aac", ".amr", ".3gp", ".webm", ".MP3", ".WAV")
+
+
+@dataclass
+class Fichier:
+    chemin: str | None        # relatif au dossier audio : « dyu/J-01.mp3 »
+    duree_s: float | None
+    a_convertir: str | None   # un fichier du même nom dans un autre format
 
 
 @dataclass
 class LigneAudio:
     code: str
-    langue: str
-    chemin: str
-    present: bool
-    duree_s: float | None
-    a_convertir: str | None   # un fichier du même nom dans un autre format
+    dioula: Fichier
+    francais: Fichier
 
 
 def duree(fichier: Path) -> float | None:
@@ -49,54 +55,67 @@ def duree(fichier: Path) -> float | None:
         return None
 
 
-def inventaire(base: Base, racine: Path = RACINE) -> list[LigneAudio]:
-    attendus = [(f.id, "dioula") for f in base.fiches.values()]
-    attendus += [(f.id, "fr") for f in base.fiches.values()]
-    attendus += [(p.code, "dioula") for p in base.phrases.values()]
-    lignes = []
-    for code, langue in attendus:
-        relatif = chemin_audio(code, langue)
-        fichier = racine / relatif
-        present = fichier.is_file()
-        autre = next((fichier.with_suffix(ext).name for ext in AUTRES_FORMATS
-                      if not present and fichier.with_suffix(ext).is_file()), None)
-        lignes.append(LigneAudio(code, langue, relatif, present, duree(fichier) if present else None, autre))
-    return lignes
+def chercher(dossier_audio: Path, langue: str, code: str) -> Fichier:
+    for extension in EXTENSIONS:
+        fichier = dossier_audio / langue / f"{code}{extension}"
+        if fichier.is_file():
+            return Fichier(f"{langue}/{code}{extension}", duree(fichier), None)
+    autre = next((f"{langue}/{code}{ext}" for ext in AUTRES_FORMATS
+                  if (dossier_audio / langue / f"{code}{ext}").is_file()), None)
+    return Fichier(None, None, autre)
 
 
-def noms_inconnus(lignes: list[LigneAudio], racine: Path = RACINE) -> list[str]:
-    dossier = racine / DOSSIER_AUDIO
-    if not dossier.is_dir():
+def inventaire(base: Base, dossier_audio: Path = DOSSIER_AUDIO_PAR_DEFAUT) -> list[LigneAudio]:
+    codes = [*base.fiches, *base.phrases]
+    return [LigneAudio(code, chercher(dossier_audio, "dyu", code), chercher(dossier_audio, "fr", code)) for code in codes]
+
+
+def noms_inconnus(lignes: list[LigneAudio], dossier_audio: Path = DOSSIER_AUDIO_PAR_DEFAUT) -> list[str]:
+    if not dossier_audio.is_dir():
         return []
-    connus = {Path(l.chemin).name for l in lignes} | {l.a_convertir for l in lignes if l.a_convertir}
-    return sorted(f.name for f in dossier.iterdir() if f.is_file() and f.name not in connus)
+    connus = set()
+    for l in lignes:
+        for f in (l.dioula, l.francais):
+            connus.update(x for x in (f.chemin, f.a_convertir) if x)
+    return sorted(
+        f.relative_to(dossier_audio).as_posix() for f in dossier_audio.rglob("*")
+        if f.is_file() and f.relative_to(dossier_audio).as_posix() not in connus
+    )
 
 
-def rapport(base: Base, racine: Path = RACINE, environ=None) -> str:
-    lignes = inventaire(base, racine)
-    sortie = [config.banniere_mode(environ), ""]
+def decrire(f: Fichier) -> str:
+    if f.chemin:
+        return f"{f.chemin} ({f.duree_s:.1f} s)" if f.duree_s is not None else f"{f.chemin} (durée illisible : fichier abîmé ?)"
+    if f.a_convertir:
+        return f"{f.a_convertir} à convertir en .mp3"
+    return "manquant"
 
-    def section(titre: str, choix):
-        choisies = [l for l in lignes if choix(l)]
-        presents = sum(l.present for l in choisies)
-        sortie.append(f"{titre} : {presents} présents sur {len(choisies)}")
+
+def rapport(base: Base, dossier_audio: Path = DOSSIER_AUDIO_PAR_DEFAUT, environ=None) -> str:
+    lignes = inventaire(base, dossier_audio)
+    sortie = [config.banniere_mode(environ), "", f"Dossier audio : {dossier_audio}", ""]
+
+    def section(titre: str, choisies: list[LigneAudio]) -> None:
+        en_dioula = sum(l.dioula.chemin is not None for l in choisies)
+        sortie.append(f"{titre} : {en_dioula} en dioula sur {len(choisies)}")
         for l in choisies:
-            if l.present:
-                etat = f"présent   {l.duree_s:5.1f} s" if l.duree_s is not None else "présent   durée illisible (fichier abîmé ?)"
-            elif l.a_convertir:
-                etat = f"MANQUANT  ({l.a_convertir} trouvé : à convertir en .mp3)"
+            if l.dioula.chemin:
+                etat = f"dioula : {decrire(l.dioula)}"
+            elif l.francais.chemin:
+                etat = f"AUDIO DIOULA À VENIR -> français joué : {decrire(l.francais)}"
             else:
-                etat = "MANQUANT  -> sous-titre + « audio à venir »"
-            sortie.append(f"  {l.chemin:34} {etat}")
+                etat = "AUDIO À VENIR -> sous-titre seul"
+            if l.dioula.a_convertir:
+                etat += f" ({l.dioula.a_convertir} trouvé : à convertir en .mp3)"
+            sortie.append(f"  {l.code:13} {etat}")
         sortie.append("")
 
-    section("Fiches en dioula", lambda l: l.langue == "dioula" and not l.code.startswith("P-"))
-    section("Phrases du parcours en dioula", lambda l: l.code.startswith("P-"))
-    section("Fiches en français (facultatif pour la démo en dioula)", lambda l: l.langue == "fr")
+    section("Fiches", [l for l in lignes if not l.code.startswith("P-")])
+    section("Phrases du parcours", [l for l in lignes if l.code.startswith("P-")])
 
-    inconnus = noms_inconnus(lignes, racine)
+    inconnus = noms_inconnus(lignes, dossier_audio)
     if inconnus:
-        sortie.append("Fichiers au nom inconnu dans audio/ (vérifier l'orthographe du code) :")
+        sortie.append("Fichiers au nom inconnu dans le dossier audio (vérifier le code, ou ranger avec ranger_audios.py) :")
         sortie += [f"  {nom}" for nom in inconnus]
         sortie.append("")
 

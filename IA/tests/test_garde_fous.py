@@ -13,7 +13,7 @@ import pytest
 
 from moteur import config, journal
 from moteur.donnees import RACINE, ErreurDonnees, charger_scenarios
-from moteur.garde_fous import detecter_danger, detecter_mineure
+from moteur.garde_fous import detecter_danger
 from moteur.texte import contient, mots_cles_presents, normaliser
 
 FAUX_NUMERO = "+225 00 00 00 00 00"
@@ -106,25 +106,34 @@ def test_le_danger_marche_sans_le_modele():
     assert resultat.returncode == 0, resultat.stderr
 
 
-# ---------------------------------------------------------------- mineure : âge dit, jamais deviné
+# ---------------------------------------------------------------- mots cités par le script v2
 
 @pytest.mark.parametrize(
-    "texte, attendu",
+    "texte, mot",
     [
-        ("On veut me marier, j'ai 15 ans", "âge dit : 15 ans"),
-        ("Ils veulent marier ma fille de 12 ans", "âge dit : 12 ans"),
-        ("On m'a mariée à 14 ans", "âge dit : 14 ans"),
-        ("Je n'ai que 13 ans", "âge dit : 13 ans"),
-        ("C'est un mariage précoce", "mot : precoce"),
-        ("Je suis mineure", "mot : mineure"),
-        ("Il me frappe depuis 10 ans", None),
-        ("Il y a 2 ans il m'a frappée", None),
-        ("J'ai 25 ans et il prend mon argent", None),
-        ("Mon mari me frappe", None),
+        ("Il a cassé mon bras", "cassé"),           # blessure : question du danger avant J-01 (v2)
+        ("Je saigne", "je saigne"),
+        ("Je suis blessée", "blessée"),
+        ("Il a dit qu'il va me tuer", "tuer"),       # menace
+        ("Il a sorti un couteau", "couteau"),
+        ("Il revient ce soir, j'ai peur", "ce soir"),
     ],
 )
-def test_mineure_seulement_si_c_est_dit(texte, attendu):
-    assert detecter_mineure(texte) == attendu
+def test_les_mots_du_script_v2_declenchent_la_question_du_danger(base, texte, mot):
+    assert detecter_danger(texte, base.danger_fr) == mot
+
+
+def test_pas_de_mot_de_danger_en_double_une_fois_les_accents_enleves(base):
+    """« casse » et « cassé » sont le même mot pour la comparaison : un seul doit rester dans la liste."""
+    normalises = [normaliser(m) for m in base.danger_fr]
+    doublons = sorted({m for m in normalises if normalises.count(m) > 1})
+    assert doublons == []
+
+
+def test_l_age_n_est_jamais_deduit_du_texte():
+    """L'âge est demandé (P-AGE), jamais deviné : plus aucune fonction ne le cherche dans la phrase."""
+    from moteur import garde_fous
+    assert not hasattr(garde_fous, "detecter_mineure")
 
 
 # ---------------------------------------------------------------- mode demo / production

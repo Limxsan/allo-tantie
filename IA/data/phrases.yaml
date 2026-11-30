@@ -1,43 +1,50 @@
-# Petites phrases du parcours d'Allô Tantie, reprises MOT POUR MOT du script
-# de la locutrice (script_voix_maman_demo.txt) par scripts/import_fiches.py.
+# Phrases du parcours d'Allô Tantie, reprises MOT POUR MOT de la version 2 du script de la locutrice
+# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-LANG et P-ATTENTE (serveur).
 # texte_fr : ce que la locutrice a reçu à dire (sert au moteur et au sous-titre).
 # sous_titre_dioula_fr : à remplir après l'enregistrement, avec ce qu'elle a VRAIMENT dit.
 # menu : les touches que la phrase annonce.
 phrases:
+- code: P-VERIF
+  texte_fr: Bonjour, ici le service client. Vous nous avez appelés tout à l'heure. Si c'est bien vous, tapez 1.
+  ton: voix normale, neutre, comme une pub
+  audio_dioula: audio/dyu/P-VERIF.mp3
+  sous_titre_dioula_fr: null
+  menu:
+    '1': oui
 - code: P-ACC-1
-  texte_fr: Allô... bonjour ma fille. C'est Tantie. Ici personne ne te juge, hein. Je ne te demande pas ton nom. Parle après le bip. Et si tu es en danger là maintenant, tape 9.
+  texte_fr: Allô... bonjour ma fille. C'est Tantie. Ici personne ne te juge, hein. Je ne te demande pas ton nom. Si tu es en danger là maintenant, tape 9. Sinon, parle après le bip.
   ton: chaleureuse, souriante
-  audio_dioula: audio/P-ACC-1_dioula.mp3
+  audio_dioula: audio/dyu/P-ACC-1.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-ECO-1
   texte_fr: Hmm... je t'écoute.
   ton: doux
-  audio_dioula: audio/P-ECO-1_dioula.mp3
+  audio_dioula: audio/dyu/P-ECO-1.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-ECO-2
   texte_fr: D'accord... attends un peu, je regarde.
   ton: doux
-  audio_dioula: audio/P-ECO-2_dioula.mp3
+  audio_dioula: audio/dyu/P-ECO-2.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-EMO-PEUR
   texte_fr: Eh ma fille... n'aie pas peur. Tu n'es plus seule maintenant.
   ton: rassurante, voix basse
-  audio_dioula: audio/P-EMO-PEUR_dioula.mp3
+  audio_dioula: audio/dyu/P-EMO-PEUR.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-EMO-NEUTRE
   texte_fr: D'accord. Écoute bien ce que je vais te dire.
   ton: simple
-  audio_dioula: audio/P-EMO-NEUTRE_dioula.mp3
+  audio_dioula: audio/dyu/P-EMO-NEUTRE.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-CONF-J01
   texte_fr: Ton mari te frappe, c'est ça ? Tape 1 pour oui, 2 pour non.
   ton: null
-  audio_dioula: audio/P-CONF-J01_dioula.mp3
+  audio_dioula: audio/dyu/P-CONF-J01.mp3
   sous_titre_dioula_fr: null
   menu: &id001
     '1': oui
@@ -45,31 +52,37 @@ phrases:
 - code: P-CONF-J04
   texte_fr: C'est pour l'argent, il te prive de tout ? Tape 1 pour oui, 2 pour non.
   ton: null
-  audio_dioula: audio/P-CONF-J04_dioula.mp3
+  audio_dioula: audio/dyu/P-CONF-J04.mp3
   sous_titre_dioula_fr: null
   menu: *id001
 - code: P-CONF-A01
   texte_fr: On veut te marier de force ? Tape 1 pour oui, 2 pour non.
   ton: null
-  audio_dioula: audio/P-CONF-A01_dioula.mp3
+  audio_dioula: audio/dyu/P-CONF-A01.mp3
+  sous_titre_dioula_fr: null
+  menu: *id001
+- code: P-AGE
+  texte_fr: Dis-moi... tu as moins de 18 ans ? Tape 1 pour oui, 2 pour non.
+  ton: doux, sans insister
+  audio_dioula: audio/dyu/P-AGE.mp3
   sous_titre_dioula_fr: null
   menu: *id001
 - code: P-CONF-U01
   texte_fr: Tu es en danger là, maintenant ? Tape 1 pour oui, 2 pour non.
   ton: null
-  audio_dioula: audio/P-CONF-U01_dioula.mp3
+  audio_dioula: audio/dyu/P-CONF-U01.mp3
   sous_titre_dioula_fr: null
   menu: *id001
 - code: P-INC-1
   texte_fr: Pardon ma fille, je n'ai pas bien entendu. Tu peux redire ?
   ton: gentille, pas gênée
-  audio_dioula: audio/P-INC-1_dioula.mp3
+  audio_dioula: audio/dyu/P-INC-1.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-INC-2
-  texte_fr: Ayi, la ligne n'est pas bonne... Tape 1 si ton mari te frappe. Tape 2 si c'est pour l'argent. Tape 3 si on veut te marier de force. Tape 0 pour parler à une conseillère.
+  texte_fr: Ayi, la ligne n'est pas bonne... Tape 1 si ton mari te frappe. Tape 2 si c'est pour l'argent. Tape 3 si on veut te marier de force. Tape 9 si tu es en danger maintenant. Tape 0 pour parler à une conseillère.
   ton: patiente
-  audio_dioula: audio/P-INC-2_dioula.mp3
+  audio_dioula: audio/dyu/P-INC-2.mp3
   sous_titre_dioula_fr: null
   menu:
     '1': J-01
@@ -79,30 +92,45 @@ phrases:
 - code: P-CONS
   texte_fr: Je peux envoyer un petit résumé à la conseillère, pour que tu ne répètes pas tout. Tape 1 si tu es d'accord, 2 si tu ne veux pas.
   ton: calme
-  audio_dioula: audio/P-CONS_dioula.mp3
+  audio_dioula: audio/dyu/P-CONS.mp3
   sous_titre_dioula_fr: null
   menu: *id001
 - code: P-TRF-1
-  texte_fr: Je te passe une conseillère du 1308. C'est une femme, elle est là pour t'écouter. Reste en ligne, hein.
+  texte_fr: Je te passe une conseillère du 1308. Elle est là pour t'écouter. Reste en ligne, hein.
   ton: rassurante
-  audio_dioula: audio/P-TRF-1_dioula.mp3
+  audio_dioula: audio/dyu/P-TRF-1.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-TRF-URG
   texte_fr: Je te passe tout de suite quelqu'un. Ne raccroche pas.
   ton: rapide mais calme
-  audio_dioula: audio/P-TRF-URG_dioula.mp3
+  audio_dioula: audio/dyu/P-TRF-URG.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-FIN-1
   texte_fr: Tu as été courageuse d'appeler. Tu peux rappeler Tantie quand tu veux, jour et nuit. Prends soin de toi.
   ton: chaleureuse
-  audio_dioula: audio/P-FIN-1_dioula.mp3
+  audio_dioula: audio/dyu/P-FIN-1.mp3
   sous_titre_dioula_fr: null
   menu: {}
 - code: P-SORTIE
   texte_fr: Merci d'avoir appelé. Au revoir.
   ton: voix normale, neutre, comme une pub
-  audio_dioula: audio/P-SORTIE_dioula.mp3
+  audio_dioula: audio/dyu/P-SORTIE.mp3
+  sous_titre_dioula_fr: null
+  menu: {}
+- code: P-LANG
+  texte_fr: Pour le français, tapez 1. Pour le dioula, tapez 2. Pour le baoulé, tapez 3.
+  ton: null
+  audio_dioula: audio/dyu/P-LANG.mp3
+  sous_titre_dioula_fr: null
+  menu:
+    '1': fr
+    '2': dyu
+    '3': bci
+- code: P-ATTENTE
+  texte_fr: Je cherche pour vous, un petit instant.
+  ton: null
+  audio_dioula: audio/dyu/P-ATTENTE.mp3
   sous_titre_dioula_fr: null
   menu: {}

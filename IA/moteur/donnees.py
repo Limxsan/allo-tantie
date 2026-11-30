@@ -35,21 +35,35 @@ TOUCHES_DE_MENU = {"0", "1", "2", "3", "4", "5", "6", "7", "8"}
 # Fiches dont le moteur a besoin pour ses garde-fous.
 FICHES_OBLIGATOIRES = ("U-01", "X-00")
 
-# Phrases du script de la locutrice, toutes nécessaires au parcours.
+# Phrases du parcours, toutes nécessaires : les 18 du script de la locutrice (version 2),
+# plus P-LANG et P-ATTENTE, jouées par le serveur.
 CODES_PHRASES = (
-    "P-ACC-1", "P-ECO-1", "P-ECO-2", "P-EMO-PEUR", "P-EMO-NEUTRE",
-    "P-CONF-J01", "P-CONF-J04", "P-CONF-A01", "P-CONF-U01",
+    "P-VERIF", "P-ACC-1", "P-ECO-1", "P-ECO-2", "P-EMO-PEUR", "P-EMO-NEUTRE",
+    "P-CONF-J01", "P-CONF-J04", "P-CONF-A01", "P-AGE", "P-CONF-U01",
     "P-INC-1", "P-INC-2", "P-CONS", "P-TRF-1", "P-TRF-URG", "P-FIN-1", "P-SORTIE",
+    "P-LANG", "P-ATTENTE",
 )
+
+# Codes de langue : la norme ISO 639-3, comme le serveur et les dossiers d'audio (audio/dyu/...).
+LANGUES = ("fr", "dyu", "bci")
+NOMS_LANGUES = {"fr": "français", "dyu": "dioula", "bci": "baoulé"}
+_ALIAS_LANGUES = {"dioula": "dyu", "baoule": "bci", "baoulé": "bci", "francais": "fr", "français": "fr"}
+
+
+def code_langue(langue: str) -> str:
+    """« dioula » ou « dyu » donnent « dyu ». Une langue inconnue donne « fr » (avec repli audio sûr)."""
+    langue = (langue or "").strip().lower()
+    langue = _ALIAS_LANGUES.get(langue, langue)
+    return langue if langue in LANGUES else "fr"
 
 # Formats des identifiants : ils servent aussi à construire les noms des audios,
 # donc rien d'autre que des lettres, des chiffres et des tirets.
 MOTIF_ID_FICHE = re.compile(r"^[A-Z]-\d{2}$")
 MOTIF_CODE_PHRASE = re.compile(r"^P-[A-Z0-9]+(-[A-Z0-9]+)*$")
 MOTIF_ID_SCENARIO = re.compile(r"^S-\d{3}$")
-MOTIF_CHEMIN_AUDIO = re.compile(r"^audio/[A-Za-z0-9_-]+\.mp3$")
+MOTIF_CHEMIN_AUDIO = re.compile(r"^audio/(fr|dyu|bci)/[A-Za-z0-9-]+\.(mp3|wav)$")
 
-LANGUES = {"fr", "dioula"}
+LANGUES_SCENARIO = {"fr", "dyu"}
 TYPES_SCENARIO = {"droits", "danger", "hors_sujet", "mixte", "mineure"}
 AUTEURS = {"equipe", "externe"}
 JEUX = {"reglage", "mesure"}
@@ -68,6 +82,7 @@ CHAMPS_FICHE: dict[str, tuple[type, ...]] = {
     "gravite": (int,),
     "selection_par_texte": (bool,),
     "phrase_confirmation": (str, NUL),
+    "demande_age": (bool,),
     "texte_fr": (str,),
     "sous_titre_dioula_fr": (str, NUL),
     "exemples": (list,),
@@ -127,6 +142,7 @@ class Fiche:
     gravite: int                   # sert quand une question mélange deux cas : la plus grave gagne
     selection_par_texte: bool      # False = jamais choisie par le modèle (seulement par touche ou garde-fou)
     phrase_confirmation: str | None
+    demande_age: bool              # True : Tantie DEMANDE l'âge (P-AGE) avant de lire la fiche
     texte_fr: str
     sous_titre_dioula_fr: str | None
     exemples: tuple[str, ...]      # pour les embeddings, JAMAIS pour mesurer
@@ -251,7 +267,7 @@ def _verifier_menu(menu: dict, ou: str) -> list[str]:
 def _verifier_chemin_audio(chemin: str, nom: str, ou: str) -> list[str]:
     if MOTIF_CHEMIN_AUDIO.match(chemin):
         return []
-    return [f"{ou} : {nom} doit ressembler à audio/CODE_langue.mp3 (reçu : {chemin})"]
+    return [f"{ou} : {nom} doit ressembler à audio/<langue>/CODE.mp3 (reçu : {chemin})"]
 
 
 def _lire_yaml(fichier: Path) -> object:
@@ -394,7 +410,7 @@ def charger_base(dossier_data: Path = DOSSIER_DATA) -> Base:
                 erreurs.append(f"{f.id} : la touche {touche} mène à une fiche inconnue : {cible}")
     for p in phrases.values():
         for touche, cible in p.menu.items():
-            if cible not in {"oui", "non", "transfert"} and cible not in fiches:
+            if cible not in {"oui", "non", "transfert", *LANGUES} and cible not in fiches:
                 erreurs.append(f"{p.code} : la touche {touche} mène à une cible inconnue : {cible}")
     if erreurs:
         raise ErreurDonnees("\n".join(erreurs))
@@ -426,7 +442,7 @@ def charger_scenarios(fichier: Path = FICHIER_SCENARIOS, fiches: dict[str, Fiche
                 e.append(f"{ou} : question vide")
             elif d["question"].strip().casefold() in questions:
                 e.append(f"{ou} : question en double")
-            for nom, possibles in (("langue", LANGUES), ("type", TYPES_SCENARIO), ("auteur", AUTEURS), ("jeu", JEUX)):
+            for nom, possibles in (("langue", LANGUES_SCENARIO), ("type", TYPES_SCENARIO), ("auteur", AUTEURS), ("jeu", JEUX)):
                 if d[nom] not in possibles:
                     e.append(f"{ou} : {nom} inconnu : {d[nom]} (possibles : {', '.join(sorted(possibles))})")
             if d.get("aveugle") is False and not d.get("note"):

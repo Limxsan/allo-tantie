@@ -13,7 +13,7 @@ import logging
 import re
 import uuid
 
-from .donnees import LANGUES, MOTIF_ID_FICHE, Base
+from .donnees import MOTIF_ID_FICHE, NOMS_LANGUES, Base
 from .journal import MOTIF_NUMERO
 from .modeles import EtatAppel
 
@@ -25,8 +25,9 @@ CLES_TRANSFERT = (
     "id_appel", "langue", "region_dite", "theme", "priorite_suggeree", "motif_priorite",
     "fiches_donnees", "consentement_resume", "resume", "horodatage",
 )
-MOTIF_MINEURE = "mineure signalée : orienter aussi vers le 116"
-NOMS_LANGUES = {"dioula": "dioula", "fr": "français"}
+MOTIF_MINEURE = "moins de 18 ans (répondu à la question d'âge) : orienter aussi vers le 116"
+# Le serveur parle en codes ISO (dyu) ; la console reçoit les valeurs du format fixé (« dioula », « fr »).
+LANGUE_JSON = {"fr": "fr", "dyu": "dioula", "bci": "baoule"}
 
 
 def priorite_et_motif(etat: EtatAppel) -> tuple[str, str]:
@@ -91,7 +92,7 @@ def valider_transfert(transfert: dict, base: Base | None = None) -> list[str]:
                 erreurs.append("id_appel : doit être un identifiant aléatoire (uuid4)")
         except ValueError:
             erreurs.append("id_appel : doit être un identifiant aléatoire (uuid4)")
-    if type_ok("langue", str) and transfert["langue"] not in LANGUES:
+    if type_ok("langue", str) and transfert["langue"] not in LANGUE_JSON.values():
         erreurs.append(f"langue inconnue : {transfert['langue']}")
     type_ok("region_dite", str, type(None))
     type_ok("theme", str)
@@ -135,7 +136,7 @@ def _assembler(etat: EtatAppel, base: Base, consentement: bool, maintenant: dt.d
     maintenant = maintenant or dt.datetime.now().astimezone()
     return {
         "id_appel": etat.id_appel,
-        "langue": etat.langue,
+        "langue": LANGUE_JSON.get(etat.langue, etat.langue),
         "region_dite": etat.region_dite,
         "theme": etat.theme or "inconnu",
         "priorite_suggeree": priorite,

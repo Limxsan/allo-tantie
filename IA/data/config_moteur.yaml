@@ -1,14 +1,14 @@
-# Écrit par scripts/tune_threshold.py le 30/11/2026 à 00:42, sur le jeu REGLAGE (49 scénarios).
+# Écrit par scripts/tune_threshold.py le 30/11/2026 à 13:31, sur le jeu REGLAGE (49 scénarios).
 # Le jeu mesure n'a jamais servi au réglage. Ne pas modifier à la main : relancer le script.
 selection:
   version: modele_plus_mots_cles
-  seuil: 0.925
+  seuil: 0.93
   marge: 0.02
   bonus_mot_cle: 0.03
   seuil_mots_cles: 1
   marge_mots_cles: 1
 reglage:
-  date: 2026-11-30 00:42
+  date: 2026-11-30 13:31
   jeu: reglage
   scenarios: 49
   modele:
@@ -25,13 +25,13 @@ reglage:
       marge: 1
       bonus_mot_cle: 0.0
     modele_seul:
-      note: 36
-      bons: 40
-      prudents: 7
+      note: 40
+      bons: 44
+      prudents: 3
       dangers_manques: 0
       mauvaises_fiches: 2
-      seuil: 0.915
-      marge: 0.015
+      seuil: 0.91
+      marge: 0.0
       bonus_mot_cle: 0.0
     modele_plus_mots_cles:
       note: 44
@@ -39,6 +39,6 @@ reglage:
       prudents: 5
       dangers_manques: 0
       mauvaises_fiches: 0
-      seuil: 0.925
+      seuil: 0.93
       marge: 0.02
       bonus_mot_cle: 0.03

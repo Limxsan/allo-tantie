@@ -1,10 +1,15 @@
 """Convertit les données de départ en fichiers YAML lisibles par le moteur.
 
-- fiches_demo.json             -> data/fiches/<id>.yaml   (une fiche par fichier)
-- script_voix_maman_demo.txt   -> data/phrases.yaml       (les 16 phrases P-*, mot pour mot)
+Sources (jamais modifiées) :
+- script_voix_maman_demo_v2.txt : les TEXTES (phrases P-* et réponses des fiches), version 2 du script,
+                                  au tutoiement, J-02 en version prudente ; et les questions types ;
+- fiches_demo.json              : titres, exemples de départ, mots-clés, cas de démo.
+Résultat :
+- data/fiches/<id>.yaml   (une fiche par fichier)
+- data/phrases.yaml       (les phrases du parcours, mot pour mot)
 
-Les fichiers d'origine ne sont jamais modifiés. Un fichier YAML qui existe déjà
-n'est pas écrasé (il a peut-être été relu ou corrigé à la main), sauf avec --force.
+Un fichier YAML qui existe déjà n'est pas écrasé (il a peut-être été relu ou corrigé à la main),
+sauf avec --force.
 
 Usage :
     .venv\\Scripts\\python scripts/import_fiches.py           # crée ce qui manque
@@ -24,11 +29,11 @@ import yaml
 
 RACINE = Path(__file__).resolve().parent.parent
 SOURCE_FICHES = RACINE / "fiches_demo.json"
-SOURCE_PHRASES = RACINE / "script_voix_maman_demo.txt"
+SOURCE_SCRIPT = RACINE / "script_voix_maman_demo_v2.txt"
 DOSSIER_FICHES = RACINE / "data" / "fiches"
 FICHIER_PHRASES = RACINE / "data" / "phrases.yaml"
 
-DATE_REDACTION = dt.date(2026, 11, 29)
+DATE_REDACTION = dt.date(2026, 11, 30)   # passage à la version 2 du script
 
 # Lien avec la numérotation de la fiche projet (les id d'origine restent ceux des audios).
 ID_FICHE_PROJET = {"J-01": "J-01", "J-02": "J-02", "J-04": "J-08", "A-01": "J-06", "U-01": None, "X-00": None}
@@ -37,10 +42,27 @@ THEME = {"J-01": "droits", "J-02": "demarches", "J-04": "droits", "A-01": "droit
 GRAVITE = {"U-01": 4, "J-01": 3, "A-01": 2, "J-04": 1}
 CONFIRMATION = {"J-01": "P-CONF-J01", "J-04": "P-CONF-J04", "A-01": "P-CONF-A01", "U-01": "P-CONF-U01"}
 # Fiches que le modèle peut proposer à partir du texte, toujours avec une confirmation.
-# U-01 : le modèle peut seulement faire poser P-CONF-U01 (« Tu es en danger là, maintenant ? ») ;
-#        le transfert urgent vient de la touche 1, de la touche 9 ou d'un mot-clé (décision du 29/11).
+# U-01 : le modèle (ou un mot de danger) fait seulement poser P-CONF-U01 ; la touche 1 déclenche le transfert urgent.
 # J-02 : jamais par le texte, seulement par la touche 1 après J-01.
 SELECTION_PAR_TEXTE = {"J-01", "J-04", "A-01", "U-01"}
+# Fiches avant lesquelles on DEMANDE l'âge (P-AGE). L'âge n'est jamais deviné (script v2).
+DEMANDE_AGE = {"A-01"}
+
+# Sources, telles que la version 2 du script les donne. « À VÉRIFIER » tant qu'un juriste n'a pas relu.
+SOURCES = {
+    "J-01": "À VÉRIFIER : loi n° 2021-894 du 21 décembre 2021 et Code pénal (loi n° 2019-574), articles exacts à confirmer",
+    "J-02": "À VÉRIFIER : loi n° 2021-894 du 21 décembre 2021 (article 2, à confirmer)",
+    "J-04": "Statistiques 2024 du MFFE (4 394 cas de déni de ressources sur 9 607 cas de VBG), citées par l'AIP le 27 novembre 2025",
+    "A-01": "À VÉRIFIER : Code pénal (mariage forcé), âge légal du mariage (18 ans), service exact du 116",
+    "U-01": "Consignes générales de sécurité, à faire valider par l'expert VBG",
+    "X-00": "Règle de sécurité d'Allô Tantie : pas de fiche fiable, relais humain",
+}
+A_VERIFIER = {
+    "J-02": "Version prudente. La version longue (24 heures, « pas besoin de plainte », « pas besoin de certificat ») "
+            "n'est utilisée que si un juriste confirme chaque phrase.",
+    "A-01": "Faire confirmer : l'article qui punit le mariage forcé, l'âge légal du mariage (18 ans), le service exact du 116.",
+}
+
 # Mots-clés ajoutés par l'équipe, absents du JSON d'origine (le JSON reste intact).
 #
 # Règle (29/11) : la recherche compare des MOTS ENTIERS, en minuscules et sans accents, jamais des
@@ -78,34 +100,81 @@ MOTS_CLES_AJOUTES = {
 # Touches proposées par les phrases (le texte dit « Tape 1 pour oui, 2 pour non », etc.).
 MENU_OUI_NON = {"1": "oui", "2": "non"}
 MENUS_PHRASES = {
+    "P-VERIF": {"1": "oui"},
+    "P-LANG": {"1": "fr", "2": "dyu", "3": "bci"},
     "P-CONF-J01": MENU_OUI_NON,
     "P-CONF-J04": MENU_OUI_NON,
     "P-CONF-A01": MENU_OUI_NON,
     "P-CONF-U01": MENU_OUI_NON,
+    "P-AGE": MENU_OUI_NON,
     "P-CONS": MENU_OUI_NON,
     "P-INC-2": {"1": "J-01", "2": "J-04", "3": "A-01", "0": "transfert"},
 }
 
+# Deux phrases du serveur (rôle 1), qui ne sont pas dans le script de maman : texte d'Ariel,
+# audio français seulement (joué avant le choix de la langue, ou pendant la recherche).
+PHRASES_SERVEUR = [
+    {"code": "P-LANG", "ton": None,
+     "texte_fr": "Pour le français, tapez 1. Pour le dioula, tapez 2. Pour le baoulé, tapez 3."},
+    {"code": "P-ATTENTE", "ton": None, "texte_fr": "Je cherche pour vous, un petit instant."},
+]
+
 ENTETE_FICHE = """\
-# Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
+# Fiche Allô Tantie, créée par scripts/import_fiches.py (textes : script v2 ; mots-clés : fiches_demo.json).
 # Schéma vérifié par moteur/donnees.py : un champ manquant bloque le démarrage.
 # relu_par: null = fiche de démonstration non relue (refusée en mode production).
 """
 
 ENTETE_PHRASES = """\
-# Petites phrases du parcours d'Allô Tantie, reprises MOT POUR MOT du script
-# de la locutrice (script_voix_maman_demo.txt) par scripts/import_fiches.py.
+# Phrases du parcours d'Allô Tantie, reprises MOT POUR MOT de la version 2 du script de la locutrice
+# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-LANG et P-ATTENTE (serveur).
 # texte_fr : ce que la locutrice a reçu à dire (sert au moteur et au sous-titre).
 # sous_titre_dioula_fr : à remplir après l'enregistrement, avec ce qu'elle a VRAIMENT dit.
 # menu : les touches que la phrase annonce.
 """
 
-# Une ligne du script : « P-CONF-J01  [ton]  « texte » »
-LIGNE_PHRASE = re.compile(r"^(P-[A-Z0-9-]+)\s+(?:\[([^\]]*)\]\s*)?«\s*(.+?)\s*»\s*$")
+# Une ligne du script : « P-CONF-J01  [ton]  « texte » » ou « J-01  [ton]  « texte » »
+LIGNE_TEXTE = re.compile(r"^([A-Z]-\d{2}|P-[A-Z0-9-]+)\s+(?:\[([^\]]*)\]\s*)?«\s*(.+?)\s*»\s*$")
+# Une ligne de questions types : « J-01 : phrase | phrase | ... »
+LIGNE_QUESTIONS = re.compile(r"^([A-Z]-\d{2}) : (.+)$")
 
 
-def convertir_fiche(source: dict) -> dict:
-    """Transforme une fiche du JSON d'origine en fiche au format du moteur."""
+def lire_script(chemin: Path = SOURCE_SCRIPT) -> dict[str, dict]:
+    """Tous les textes du script, par code : {"P-ACC-1": {"ton": ..., "texte_fr": ...}, "J-01": {...}}."""
+    textes = {}
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        m = LIGNE_TEXTE.match(ligne.strip())
+        if m:
+            code, ton, texte = m.groups()
+            textes[code] = {"ton": ton, "texte_fr": texte}
+    return textes
+
+
+def lire_phrases_script(chemin: Path = SOURCE_SCRIPT) -> list[dict]:
+    """Les phrases P-* du script, dans l'ordre : [{"code", "ton", "texte_fr"}]."""
+    return [{"code": code, **t} for code, t in lire_script(chemin).items() if code.startswith("P-")]
+
+
+def lire_questions_types(chemin: Path = SOURCE_SCRIPT) -> dict[str, list[str]]:
+    """Les questions types, lues SEULEMENT dans la section « QUESTIONS TYPES » du script."""
+    questions = {}
+    dans_la_section = False
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        if ligne.startswith("QUESTIONS TYPES"):
+            dans_la_section = True
+            continue
+        m = LIGNE_QUESTIONS.match(ligne.strip())
+        if dans_la_section and m:
+            questions[m.group(1)] = [q.strip() for q in m.group(2).split("|") if q.strip()]
+    return questions
+
+
+def ajouter_sans_doublon(depart: list[str], ajouts: list[str]) -> list[str]:
+    return depart + [x for x in ajouts if x not in depart]
+
+
+def convertir_fiche(source: dict, textes: dict[str, dict], questions: dict[str, list[str]]) -> dict:
+    """Une fiche au format du moteur : texte de la v2, mots-clés et exemples du JSON (+ questions types)."""
     id_fiche = source["id"]
     if id_fiche not in THEME:
         print(f"  ATTENTION {id_fiche} : fiche nouvelle, vérifier theme, gravite et confirmation à la main")
@@ -119,33 +188,23 @@ def convertir_fiche(source: dict) -> dict:
         "gravite": GRAVITE.get(id_fiche, 0),
         "selection_par_texte": id_fiche in SELECTION_PAR_TEXTE,
         "phrase_confirmation": CONFIRMATION.get(id_fiche),
-        "texte_fr": source["reponse_fr"],
+        "demande_age": id_fiche in DEMANDE_AGE,
+        "texte_fr": textes[id_fiche]["texte_fr"],
         "sous_titre_dioula_fr": None,
-        "exemples": source["exemples"],
-        "mots_cles": source["mots_cles"] + [m for m in MOTS_CLES_AJOUTES.get(id_fiche, []) if m not in source["mots_cles"]],
+        "exemples": ajouter_sans_doublon(source["exemples"], questions.get(id_fiche, [])),
+        "mots_cles": ajouter_sans_doublon(source["mots_cles"], MOTS_CLES_AJOUTES.get(id_fiche, [])),
         "mots_cles_dioula": source["mots_cles_dioula"],
-        "source": source["source"] or "À VÉRIFIER",
+        "source": SOURCES.get(id_fiche) or source["source"] or "À VÉRIFIER",
         "date_redaction": DATE_REDACTION,
         "date_revue": None,
         "relu_par": None,
         "action": source["action"],
         "menu": source.get("menu", {}),
-        "audio_fr": f"audio/{id_fiche}_fr.mp3",
-        "audio_dioula": f"audio/{source['audio']}",
+        "audio_fr": f"audio/fr/{id_fiche}.mp3",
+        "audio_dioula": f"audio/dyu/{id_fiche}.mp3",
         **({"note": source["note"]} if source.get("note") else {}),
-        **({"a_verifier": source["a_verifier"]} if source.get("a_verifier") else {}),
+        **({"a_verifier": A_VERIFIER[id_fiche]} if id_fiche in A_VERIFIER else {}),
     }
-
-
-def lire_phrases_script(chemin: Path = SOURCE_PHRASES) -> list[dict]:
-    """Extrait les phrases P-* du script de la locutrice, texte exact entre « »."""
-    phrases = []
-    for ligne in chemin.read_text(encoding="utf-8").splitlines():
-        m = LIGNE_PHRASE.match(ligne.strip())
-        if m:
-            code, ton, texte = m.groups()
-            phrases.append({"code": code, "ton": ton, "texte_fr": texte})
-    return phrases
 
 
 def ecrire_yaml(chemin: Path, entete: str, contenu: object, force: bool) -> bool:
@@ -163,22 +222,25 @@ def main() -> None:
     parser.add_argument("--force", action="store_true", help="réécrire les fichiers YAML qui existent déjà")
     args = parser.parse_args()
 
-    print(f"Fiches depuis {SOURCE_FICHES.name}")
+    textes = lire_script()
+    questions = lire_questions_types()
+    print(f"Fiches depuis {SOURCE_FICHES.name} et {SOURCE_SCRIPT.name}")
     DOSSIER_FICHES.mkdir(parents=True, exist_ok=True)
     for source in json.loads(SOURCE_FICHES.read_text(encoding="utf-8")):
-        ecrire_yaml(DOSSIER_FICHES / f"{source['id']}.yaml", ENTETE_FICHE, convertir_fiche(source), args.force)
+        fiche = convertir_fiche(source, textes, questions)
+        ecrire_yaml(DOSSIER_FICHES / f"{source['id']}.yaml", ENTETE_FICHE, fiche, args.force)
 
-    print(f"Phrases depuis {SOURCE_PHRASES.name}")
+    print(f"Phrases depuis {SOURCE_SCRIPT.name}")
     phrases = [
         {
             "code": p["code"],
             "texte_fr": p["texte_fr"],
             "ton": p["ton"],
-            "audio_dioula": f"audio/{p['code']}_dioula.mp3",
+            "audio_dioula": f"audio/dyu/{p['code']}.mp3",
             "sous_titre_dioula_fr": None,
             "menu": MENUS_PHRASES.get(p["code"], {}),
         }
-        for p in lire_phrases_script()
+        for p in [*lire_phrases_script(), *PHRASES_SERVEUR]
     ]
     print(f"  {len(phrases)} phrases trouvées")
     ecrire_yaml(FICHIER_PHRASES, ENTETE_PHRASES, {"phrases": phrases}, args.force)

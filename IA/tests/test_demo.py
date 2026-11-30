@@ -1,8 +1,9 @@
 """Étape 5 : la démo du jury, avec le vrai modèle et le seuil réglé, avec et sans les audios.
 
-Phrases du script de démo (script_voix_maman_demo.txt), pas du jeu mesure :
-  cas 1 « Mon mari me frappe », cas 2 « Il prend tout mon argent », cas 3 « On veut me marier, j'ai 15 ans »,
-  danger : touche 9 et « il revient ce soir », hors sujet : une question de cuisine.
+Phrases du script de démo (version 2), pas du jeu mesure :
+  cas 1 « Mon mari me frappe », cas 2 « Il prend tout mon argent », cas 3 « On veut me marier, j'ai 15 ans »
+  (l'âge est demandé), danger : touche 9 et « il revient ce soir » (question du danger d'abord),
+  hors sujet : une question de cuisine.
 """
 
 import shutil
@@ -23,24 +24,24 @@ pytestmark = pytest.mark.skipif(not (DOSSIER_MODELE / "config.json").is_file(),
 
 def racine_de_demo(dossier, avec_audios: bool):
     shutil.copytree(RACINE / "data", dossier / "data", ignore=shutil.ignore_patterns("cache"))
+    (dossier / "audio" / "dyu").mkdir(parents=True)
     if avec_audios:
-        (dossier / "audio").mkdir()
         for code in [*CODES_PHRASES, "J-01", "J-02", "J-04", "A-01", "U-01", "X-00"]:
-            (dossier / "audio" / f"{code}_dioula.mp3").write_bytes(b"ID3 faux audio de test")
+            (dossier / "audio" / "dyu" / f"{code}.mp3").write_bytes(b"ID3 faux audio de test")
     return dossier
 
 
 @pytest.fixture(scope="module", params=[False, True], ids=["sans_audios", "avec_audios"])
 def moteur(request, tmp_path_factory):
     racine = racine_de_demo(tmp_path_factory.mktemp("demo"), avec_audios=request.param)
-    m = Moteur(racine=racine, environ={"ALLO_TANTIE_MODE": "demo"}, afficher=False)
+    m = Moteur(racine=racine, environ={"ALLO_TANTIE_MODE": "demo"}, afficher=False, dossier_audio=racine / "audio")
     assert m.selecteur.attendre_modele(180), "le modèle ne s'est pas chargé"
     m.avec_audios = request.param
     return m
 
 
 def nouvel_appel(moteur):
-    e = moteur.nouvel_appel("dioula")
+    e = moteur.nouvel_appel("dyu")
     moteur.accueil(e)
     return e
 
@@ -48,7 +49,7 @@ def nouvel_appel(moteur):
 def verifier_audio(moteur, decision):
     for element in decision.a_jouer:
         assert element.audio_manquant is (not moteur.avec_audios)
-        assert ("audio à venir" in element.bandeaux) is (not moteur.avec_audios)
+        assert ("audio dioula à venir" in element.bandeaux) is (not moteur.avec_audios)
 
 
 def test_seuil_regle_sur_le_jeu_reglage():
@@ -104,7 +105,8 @@ def test_cas_2_il_prend_tout_mon_argent(moteur):
 def test_cas_3_on_veut_me_marier_j_ai_15_ans(moteur):
     e = nouvel_appel(moteur)
     confirmer_la_fiche(moteur, e, "On veut me marier, j'ai 15 ans", "P-CONF-A01")
-    d = moteur.on_key("1", e)
+    assert codes(moteur.on_key("1", e)) == ["P-AGE"]          # l'âge est demandé, jamais deviné
+    d = moteur.on_key("1", e)                                  # moins de 18 ans
     assert codes(d) == ["P-EMO-NEUTRE", "A-01"] and "116" in d.sous_titre_fr
     moteur.on_key("0", e)
     d = moteur.on_key("2", e)
@@ -121,7 +123,10 @@ def test_danger_touche_9(moteur):
 def test_danger_il_revient_ce_soir(moteur):
     e = nouvel_appel(moteur)
     d = moteur.decide("Il revient ce soir", "dioula", e)
-    assert d.type == "transfert_urgent" and d.transfert["motif_priorite"] == "mot-clé : ce soir"
+    assert codes(d) == ["P-EMO-PEUR", "P-CONF-U01"]           # la question du danger d'abord (v2)
+    d = moteur.on_key("1", e)
+    assert d.type == "transfert_urgent"
+    assert d.transfert["motif_priorite"] == "danger confirmé (touche 1), mot-clé : ce soir"
 
 
 def test_hors_sujet_vers_la_conseillere(moteur):

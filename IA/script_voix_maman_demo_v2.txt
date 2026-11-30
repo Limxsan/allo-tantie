@@ -1,0 +1,49 @@
+ALLÔ TANTIE : SCRIPT DE MAMAN, VERSION 2 (transcription texte du PDF Allo_Tantie_Script_Maman_Demo_v2.pdf)
+==========================================================================================================
+
+Source de vérité des textes du moteur depuis le 30/11/2026 (scripts/import_fiches.py la lit).
+Le texte est en français ; maman le dit en dioula avec ses mots, sans changer le sens.
+Les fichiers enregistrés sont nommés avec leur code (ex. J-01_dioula.mp3), puis rangés par
+scripts/ranger_audios.py dans app-web/audio/dyu/J-01.mp3.
+Une ligne par fichier : CODE  [ton]  « texte »
+
+PARTIE 1 : LES PETITS MORCEAUX (18 fichiers)
+--------------------------------------------
+P-VERIF   [voix normale, neutre, comme une pub]  « Bonjour, ici le service client. Vous nous avez appelés tout à l'heure. Si c'est bien vous, tapez 1. »
+P-ACC-1   [chaleureuse, souriante]  « Allô... bonjour ma fille. C'est Tantie. Ici personne ne te juge, hein. Je ne te demande pas ton nom. Si tu es en danger là maintenant, tape 9. Sinon, parle après le bip. »
+P-ECO-1   [doux]  « Hmm... je t'écoute. »
+P-ECO-2   [doux]  « D'accord... attends un peu, je regarde. »
+P-EMO-PEUR    [rassurante, voix basse]  « Eh ma fille... n'aie pas peur. Tu n'es plus seule maintenant. »
+P-EMO-NEUTRE  [simple]  « D'accord. Écoute bien ce que je vais te dire. »
+P-CONF-J01  « Ton mari te frappe, c'est ça ? Tape 1 pour oui, 2 pour non. »
+P-CONF-J04  « C'est pour l'argent, il te prive de tout ? Tape 1 pour oui, 2 pour non. »
+P-CONF-A01  « On veut te marier de force ? Tape 1 pour oui, 2 pour non. »
+P-AGE     [doux, sans insister]  « Dis-moi... tu as moins de 18 ans ? Tape 1 pour oui, 2 pour non. »
+P-CONF-U01  « Tu es en danger là, maintenant ? Tape 1 pour oui, 2 pour non. »
+P-INC-1   [gentille, pas gênée]  « Pardon ma fille, je n'ai pas bien entendu. Tu peux redire ? »
+P-INC-2   [patiente]  « Ayi, la ligne n'est pas bonne... Tape 1 si ton mari te frappe. Tape 2 si c'est pour l'argent. Tape 3 si on veut te marier de force. Tape 9 si tu es en danger maintenant. Tape 0 pour parler à une conseillère. »
+P-CONS    [calme]  « Je peux envoyer un petit résumé à la conseillère, pour que tu ne répètes pas tout. Tape 1 si tu es d'accord, 2 si tu ne veux pas. »
+P-TRF-1   [rassurante]  « Je te passe une conseillère du 1308. Elle est là pour t'écouter. Reste en ligne, hein. »
+P-TRF-URG [rapide mais calme]  « Je te passe tout de suite quelqu'un. Ne raccroche pas. »
+P-FIN-1   [chaleureuse]  « Tu as été courageuse d'appeler. Tu peux rappeler Tantie quand tu veux, jour et nuit. Prends soin de toi. »
+P-SORTIE  [voix normale, neutre, comme une pub]  « Merci d'avoir appelé. Au revoir. »
+
+PARTIE 2 : LES RÉPONSES (6 fichiers)
+------------------------------------
+J-01  [indignée puis douce]  « Non... ça, ce n'est pas normal. Et ce n'est pas ta faute. En Côte d'Ivoire, la loi interdit de frapper une femme, même son épouse. Tu peux demander au juge de te protéger, porter plainte, ou parler d'abord à une conseillère. Tu n'es pas obligée de tout décider aujourd'hui, hein. Tape 1 pour savoir comment le juge peut te protéger. Tape 0 pour parler à une conseillère. »
+J-02  [explicative, rassurante]  « Si ton mari, ou quelqu'un de ta famille, te fait du mal et te met en danger... tu peux demander au juge une ordonnance de protection. C'est une décision du juge, prise en urgence, pour te protéger. Une conseillère peut t'expliquer ce que le juge peut décider, et t'aider à faire la demande. Tape 0 pour lui parler. »
+J-04  [complice, un peu fâchée pour elle]  « Il prend ton argent, il t'empêche de travailler, il ne donne rien pour manger, il garde tes papiers... Ma fille, ça aussi c'est une violence. On appelle ça le déni de ressources. Et tu sais, c'est ce que les femmes signalent le plus ici en Côte d'Ivoire. Tu n'es pas seule. Une conseillère peut t'expliquer tes droits. Tape 0 pour lui parler. »
+A-01  [ferme, protectrice]  « Personne n'a le droit de te marier sans ton accord. Personne. En Côte d'Ivoire, le mariage forcé est puni par la loi, et on ne se marie pas avant 18 ans. Si tu as moins de 18 ans, le 116 peut aussi t'aider : c'est une ligne pour les enfants. Une conseillère peut t'écouter et te dire où trouver de l'aide. Tape 0 pour lui parler. »
+U-01  [calme, ferme, un peu rapide]  « Écoute-moi bien, ma fille. Toi d'abord, ta sécurité d'abord. Si tu peux... éloigne-toi de lui. Va chez une voisine, chez quelqu'un de la famille, là où il y a du monde. Si tu es blessée, va au centre de santé le plus proche. Ne raccroche pas... je te passe une conseillère tout de suite. »
+X-00  [honnête, douce]  « Ma fille, pour ça... je n'ai pas de réponse sûre, et je ne veux pas te dire une bêtise. Je te passe une conseillère du 1308, elle saura t'aider. Reste en ligne. »
+
+Pour J-02, le texte ci-dessus est la VERSION PRUDENTE (décision du 30/11). La version longue (délai de
+24 heures, « pas besoin de plainte », « pas besoin de certificat ») n'est utilisée que si un juriste confirme
+chaque phrase.
+
+QUESTIONS TYPES DU TABLEAU DES 3 CAS (exemples du moteur, jamais pour mesurer)
+---------------------------------------------------------------------------
+J-01 : Mon mari me frappe | Il m'a tapé | Il a cassé mon bras | Il m'a giflée devant les enfants | Chaque fois qu'il boit, il me bat | Il m'a donné des coups de pied
+J-04 : Il prend tout mon argent | Il m'empêche de travailler | Il ne donne rien pour manger | Il a pris mes papiers | Il a pris l'argent de mon commerce | Il refuse de payer l'école des enfants
+A-01 : On veut me marier, j'ai 15 ans | Mon papa veut me donner à un vieux | On m'a fiancée sans me demander | Ils veulent que j'arrête l'école pour me marier | Je ne veux pas de ce mari
+U-01 : Il revient ce soir, j'ai peur | Il a dit qu'il va me tuer | Il est devant la porte | Je saigne

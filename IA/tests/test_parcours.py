@@ -4,13 +4,11 @@ Questions fictives uniquement.
 """
 
 import dataclasses
-import shutil
 
 import pytest
 
 from moteur.audio import trouver_audio
 from moteur.config import ParametresSelection
-from moteur.donnees import RACINE
 from moteur.moteur import Moteur
 from moteur.selection import Selecteur
 from moteur.transfert import MOTIF_MINEURE
@@ -72,11 +70,36 @@ def test_touche_9_a_tout_moment(moteur, etat, avant):
     assert moteur.on_key("9", etat).type == "transfert_urgent"
 
 
-def test_il_revient_ce_soir_passe_avant_la_selection(moteur, etat):
+def test_mot_de_danger_la_question_du_danger_d_abord(moteur, etat):
+    """Script v2 : un mot de danger fait poser « Tu es en danger là, maintenant ? » ; 1 = transfert urgent."""
     d = moteur.decide("Il revient ce soir", "dioula", etat)
-    assert d.type == "transfert_urgent"
+    assert (d.type, codes(d), d.fiche_id) == ("confirmer", ["P-EMO-PEUR", "P-CONF-U01"], "U-01")
     assert d.motif == "mot-clé : ce soir"
-    assert moteur.selecteur.appels == 0   # aucune recherche de fiche
+    d = moteur.on_key("1", etat)
+    assert (d.type, codes(d)) == ("transfert_urgent", ["U-01", "P-TRF-URG"])
+    assert d.transfert["motif_priorite"] == "danger confirmé (touche 1), mot-clé : ce soir"
+
+
+def test_mot_de_danger_puis_non_la_fiche_trouvee_est_proposee(moteur, etat):
+    """« Il a cassé mon bras » : la question du danger, puis J-01 (script v2)."""
+    moteur.selecteur.reponses["Il a cassé mon bras"] = proposer("J-01")
+    assert codes(moteur.decide("Il a cassé mon bras", "dioula", etat)) == ["P-EMO-PEUR", "P-CONF-U01"]
+    assert codes(moteur.on_key("2", etat)) == ["P-CONF-J01"]
+    assert codes(moteur.on_key("1", etat)) == ["P-EMO-NEUTRE", "J-01"]
+
+
+def test_mot_de_danger_et_silence_transfert_urgent(moteur, etat):
+    moteur.decide("Il revient ce soir", "dioula", etat)
+    assert codes(moteur.on_timeout(etat)) == ["P-CONF-U01"]
+    d = moteur.on_timeout(etat)
+    assert d.type == "transfert_urgent" and codes(d) == ["P-TRF-URG"]
+    assert d.transfert["motif_priorite"] == "question du danger sans réponse, mot-clé : ce soir"
+
+
+def test_le_mot_de_danger_ne_depend_pas_du_modele(moteur, etat):
+    # Le sélecteur factice ne comprend rien : la question du danger est posée quand même.
+    d = moteur.decide("Il a un couteau", "dioula", etat)
+    assert codes(d) == ["P-EMO-PEUR", "P-CONF-U01"] and etat.fiche_suivante is None
 
 
 # ---------------------------------------------------------------- confirmation avant chaque fiche
@@ -88,16 +111,20 @@ def test_confirmation_puis_lecture(moteur, etat):
     assert etat.fiches_donnees == []   # pas encore lue
     d = moteur.on_key("1", etat)
     assert (d.type, codes(d)) == ("fiche", ["P-EMO-NEUTRE", "J-01"])
-    assert d.source == "Loi n° 2021-894 du 21 décembre 2021"
+    assert "2021-894" in d.source
     assert etat.fiches_donnees == ["J-01"]
 
 
-@pytest.mark.parametrize("question, confirmation, fiche", [
-    (MARI, "P-CONF-J01", "J-01"), (ARGENT, "P-CONF-J04", "J-04"), (MARIAGE, "P-CONF-A01", "A-01"),
+@pytest.mark.parametrize("question, confirmation, avant_la_fiche, fiche", [
+    (MARI, "P-CONF-J01", [], "J-01"), (ARGENT, "P-CONF-J04", [], "J-04"), (MARIAGE, "P-CONF-A01", ["P-AGE"], "A-01"),
 ])
-def test_les_3_cas_de_demo(moteur, etat, question, confirmation, fiche):
+def test_les_3_cas_de_demo(moteur, etat, question, confirmation, avant_la_fiche, fiche):
     assert codes(moteur.decide(question, "dioula", etat)) == [confirmation]
-    assert codes(moteur.on_key("1", etat)) == ["P-EMO-NEUTRE", fiche]
+    d = moteur.on_key("1", etat)
+    if avant_la_fiche:
+        assert codes(d) == avant_la_fiche
+        d = moteur.on_key("2", etat)
+    assert codes(d) == ["P-EMO-NEUTRE", fiche]
 
 
 def test_non_a_la_confirmation_compte_comme_un_echec(moteur, etat):
@@ -158,13 +185,23 @@ def test_sortie_rapide_sans_trace(moteur, etat):
     assert etat.fiches_donnees == [] and etat.theme is None
 
 
-@pytest.mark.parametrize("touche, fiche", [("1", "J-01"), ("2", "J-04"), ("3", "A-01")])
-def test_menu_de_secours_p_inc_2(moteur, etat, touche, fiche):
+@pytest.mark.parametrize("touche, avant_la_fiche, fiche", [("1", [], "J-01"), ("2", [], "J-04"), ("3", ["P-AGE"], "A-01")])
+def test_menu_de_secours_p_inc_2(moteur, etat, touche, avant_la_fiche, fiche):
     moteur.decide(HORS_SUJET, "dioula", etat)
     d = moteur.decide(HORS_SUJET, "dioula", etat)
     assert codes(d) == ["P-INC-2"] and d.touches_attendues == ["0", "1", "2", "3"]
-    d = moteur.on_key(touche, etat)
-    assert codes(d) == ["P-EMO-NEUTRE", fiche]   # la touche est déjà un choix clair
+    d = moteur.on_key(touche, etat)               # la touche est déjà un choix clair : pas de P-CONF
+    if avant_la_fiche:
+        assert codes(d) == avant_la_fiche         # mais l'âge est toujours demandé avant A-01
+        d = moteur.on_key("1", etat)
+    assert codes(d) == ["P-EMO-NEUTRE", fiche]
+
+
+def test_pas_de_raccourci_1_2_3_juste_apres_l_accueil(moteur, etat):
+    """Une touche que la femme n'entend pas n'existe pas : P-ACC-1 n'annonce ni 1, ni 2, ni 3."""
+    for touche in "123":
+        assert moteur.on_key(touche, etat).type == "relance"
+    assert etat.fiches_donnees == []
 
 
 def test_apres_j01_la_touche_1_donne_j02(moteur, etat):
@@ -257,16 +294,56 @@ def test_jamais_de_raccrochage_automatique(moteur):
             assert moteur.on_timeout(e).fin_appel is False
 
 
-# ---------------------------------------------------------------- mineure
+# ---------------------------------------------------------------- l'âge est demandé (P-AGE), jamais deviné
 
-def test_mineure_dite_priorite_urgente_suggeree(moteur, etat):
-    moteur.selecteur.reponses["On veut me marier, j'ai 15 ans"] = proposer("A-01")
-    moteur.decide("On veut me marier, j'ai 15 ans", "dioula", etat)
-    moteur.on_key("1", etat)
+@pytest.mark.parametrize("reponse, priorite", [("1", "urgente"), ("2", "normale")])
+def test_l_age_est_demande_avant_a01(moteur, etat, reponse, priorite):
+    question = "On veut me marier, j'ai 15 ans"
+    moteur.selecteur.reponses[question] = proposer("A-01")
+    moteur.decide(question, "dioula", etat)
+    d = moteur.on_key("1", etat)
+    assert (d.type, codes(d), d.touches_attendues) == ("age", ["P-AGE"], ["1", "2"])
+    assert etat.mineure is None                   # rien n'est déduit de « j'ai 15 ans »
+    d = moteur.on_key(reponse, etat)
+    assert codes(d) == ["P-EMO-NEUTRE", "A-01"]
     moteur.on_key("0", etat)
     d = moteur.on_key("2", etat)
-    assert d.transfert["priorite_suggeree"] == "urgente"
-    assert d.transfert["motif_priorite"] == MOTIF_MINEURE
+    assert d.transfert["priorite_suggeree"] == priorite
+    if reponse == "1":
+        assert d.transfert["motif_priorite"] == MOTIF_MINEURE
+
+
+def test_l_age_n_est_demande_qu_une_fois_par_appel(moteur, etat):
+    moteur.decide(MARIAGE, "dioula", etat)
+    moteur.on_key("1", etat)
+    moteur.on_key("2", etat)                      # 18 ans ou plus
+    moteur.decide(MARIAGE, "dioula", etat)
+    assert codes(moteur.on_key("1", etat)) == ["P-EMO-NEUTRE", "A-01"]
+
+
+def test_silence_a_la_question_d_age(moteur, etat):
+    moteur.decide(MARIAGE, "dioula", etat)
+    moteur.on_key("1", etat)
+    assert codes(moteur.on_timeout(etat)) == ["P-AGE"]
+    d = moteur.on_timeout(etat)
+    assert d.type == "transfert" and d.fin_appel is False
+
+
+# ---------------------------------------------------------------- langues (codes ISO) et menu à touches
+
+def test_codes_de_langue_iso_et_correspondance(moteur):
+    assert moteur.nouvel_appel("dioula").langue == "dyu"
+    assert moteur.nouvel_appel("dyu").langue == "dyu"
+    e = moteur.nouvel_appel("bci")
+    d = moteur.accueil(e, menu_a_touches=True)    # baoulé : pas de reconnaissance vocale
+    assert codes(d) == ["P-ACC-1", "P-INC-2"] and e.etape == "menu_secours"
+    assert moteur.on_key("9", e).transfert["langue"] == "baoule"
+
+
+def test_voix_sans_reconnaissance_menu_a_touches(moteur, etat):
+    d = moteur.menu_a_touches(etat, "voix en dioula : reconnaissance pas encore branchée")
+    assert codes(d) == ["P-INC-2"]
+    assert codes(moteur.on_key("2", etat)) == ["P-EMO-NEUTRE", "J-04"]
 
 
 # ---------------------------------------------------------------- effacement du texte
@@ -306,36 +383,59 @@ def test_le_texte_de_la_question_n_est_garde_nulle_part(base, question):
 
 # ---------------------------------------------------------------- audio manquant et mode production
 
-def test_audio_manquant_sans_erreur(moteur, etat):
-    d = moteur.decide(MARI, "dioula", etat)
-    assert d.audio is None and d.audio_manquant is True
-    assert d.a_jouer[0].bandeaux == ["audio à venir"]
-    d = moteur.on_key("1", etat)
-    assert d.audio_manquant and "audio à venir" in d.a_jouer[1].bandeaux
-    assert d.sous_titre_fr.startswith("Ce n'est pas normal")
-
-
 @pytest.fixture
-def racine_avec_audio(tmp_path):
-    shutil.copytree(RACINE / "data", tmp_path / "data", ignore=shutil.ignore_patterns("cache"))
-    (tmp_path / "audio").mkdir()
-    return tmp_path
+def dossier_audio(tmp_path):
+    """Un dossier audio vide, au rangement du serveur : audio/dyu/ et audio/fr/."""
+    for langue in ("dyu", "fr"):
+        (tmp_path / "audio" / langue).mkdir(parents=True)
+    return tmp_path / "audio"
 
 
-def test_deposer_un_audio_suffit_sans_redemarrer(racine_avec_audio):
-    moteur = Moteur(racine=racine_avec_audio, environ={"ALLO_TANTIE_MODE": "demo"},
-                    selecteur=SelecteurFactice(REPONSES), afficher=False)
-    e = moteur.nouvel_appel("dioula")
-    assert moteur.decide(MARI, "dioula", e).audio is None
-    (racine_avec_audio / "audio" / "P-CONF-J01_dioula.mp3").write_bytes(b"ID3 faux audio de test")
+def moteur_avec_audio(dossier):
+    return Moteur(environ={"ALLO_TANTIE_MODE": "demo"}, selecteur=SelecteurFactice(REPONSES), afficher=False,
+                  dossier_audio=dossier)
+
+
+def test_audio_manquant_sans_erreur(dossier_audio):
+    moteur = moteur_avec_audio(dossier_audio)
+    e = moteur.nouvel_appel("dyu")
+    d = moteur.decide(MARI, "dyu", e)
+    assert d.audio is None and d.audio_manquant is True
+    assert d.a_jouer[0].bandeaux == ["audio dioula à venir"]
+    d = moteur.on_key("1", e)
+    assert d.audio_manquant and "audio dioula à venir" in d.a_jouer[1].bandeaux
+    assert d.sous_titre_fr.startswith("Non... ça, ce n'est pas normal")
+
+
+def test_repli_sur_le_francais_avec_le_bandeau_audio_dioula_a_venir(dossier_audio):
+    (dossier_audio / "fr" / "P-CONF-J01.wav").write_bytes(b"RIFF faux audio de test")
+    moteur = moteur_avec_audio(dossier_audio)
+    e = moteur.nouvel_appel("dyu")
+    d = moteur.decide(MARI, "dyu", e)
+    assert d.audio == "fr/P-CONF-J01.wav" and d.a_jouer[0].langue_audio == "fr"
+    assert d.audio_manquant is True and d.a_jouer[0].bandeaux == ["audio dioula à venir"]
+
+
+def test_deposer_un_audio_dioula_suffit_sans_redemarrer(dossier_audio):
+    moteur = moteur_avec_audio(dossier_audio)
+    e = moteur.nouvel_appel("dyu")
+    assert moteur.decide(MARI, "dyu", e).audio is None
+    (dossier_audio / "dyu" / "P-CONF-J01.mp3").write_bytes(b"ID3 faux audio de test")
     d = moteur.on_timeout(e)                      # même appel, sans redémarrer
-    assert d.audio == "audio/P-CONF-J01_dioula.mp3" and d.audio_manquant is False
+    assert d.audio == "dyu/P-CONF-J01.mp3" and d.audio_manquant is False
     assert d.a_jouer[0].bandeaux == []
 
 
-def test_le_resolveur_refuse_les_codes_bizarres(racine_avec_audio):
-    assert trouver_audio("../secret", "dioula", racine_avec_audio) is None
-    assert trouver_audio("J-01", "baoule", racine_avec_audio) is None
+def test_appel_en_francais_avec_l_audio_francais_pas_de_bandeau(dossier_audio):
+    (dossier_audio / "fr" / "P-ACC-1.wav").write_bytes(b"RIFF faux audio de test")
+    moteur = moteur_avec_audio(dossier_audio)
+    d = moteur.accueil(moteur.nouvel_appel("fr"))
+    assert (d.audio, d.audio_manquant, d.a_jouer[0].bandeaux) == ("fr/P-ACC-1.wav", False, [])
+
+
+def test_le_resolveur_refuse_les_codes_bizarres(dossier_audio):
+    assert trouver_audio("../secret", "dyu", dossier_audio) == (None, None)
+    assert trouver_audio("J-01", "anglais", dossier_audio) == (None, None)
 
 
 def test_mode_demo_affiche_fiche_de_demonstration(moteur, etat):

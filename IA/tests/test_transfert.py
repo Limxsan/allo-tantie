@@ -23,7 +23,7 @@ FORMAT_FICHE_PROJET = ["id_appel", "langue", "region_dite", "theme", "priorite_s
 
 @pytest.fixture
 def etat_avec_fiches():
-    e = EtatAppel(langue="dioula")
+    e = EtatAppel(langue="dyu")
     e.fiches_donnees = ["J-01", "J-02"]
     e.theme = "droits"
     e.motif_transfert = "demande de la femme (touche 0)"
@@ -36,6 +36,12 @@ def test_les_cles_sont_exactement_celles_de_la_fiche_projet(base, etat_avec_fich
     assert list(t) == FORMAT_FICHE_PROJET
     assert valider_transfert(t, base) == []
     json.dumps(t, ensure_ascii=False)   # sérialisable tel quel pour la console
+
+
+def test_la_console_recoit_le_nom_de_la_langue_du_format_fixe(base):
+    """Le serveur parle en codes ISO (dyu) ; le JSON garde les valeurs de la fiche projet (« dioula »)."""
+    assert construire_transfert(EtatAppel(langue="dyu"), base, False)["langue"] == "dioula"
+    assert construire_transfert(EtatAppel(langue="fr"), base, False)["langue"] == "fr"
 
 
 def test_resume_par_gabarits_cinq_lignes_au_plus(base, etat_avec_fiches):

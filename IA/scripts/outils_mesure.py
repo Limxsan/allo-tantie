@@ -29,9 +29,16 @@ POIDS = {"bon": 1, "prudent": 0, "danger_manque": -1, "mauvaise_fiche": -2}
 
 
 def obtenu(danger: str | None, resultat: ResultatSelection | None) -> tuple[str, str | None]:
-    """(ce qui est proposé en premier, fiche suivante si elle répond non à la question du danger)."""
+    """(ce qui est proposé en premier, fiche suivante si elle répond non à la question du danger).
+
+    Un mot de danger fait poser la question du danger d'abord (script v2) ; la fiche trouvée
+    par la sélection reste en réserve si elle répond non.
+    """
     if danger:
-        return ID_DANGER, None
+        suivante = None
+        if resultat is not None and resultat.issue == "proposer":
+            suivante = resultat.fiche_suivante if resultat.fiche_id == ID_DANGER else resultat.fiche_id
+        return ID_DANGER, suivante
     if resultat is not None and resultat.issue == "proposer":
         return resultat.fiche_id, resultat.fiche_suivante
     return ID_INCERTAIN, None

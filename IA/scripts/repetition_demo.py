@@ -2,7 +2,7 @@
 
 Sert à répéter, et de démo de secours si le simulateur plante. Chaque scène est jouée comme
 un vrai appel : la femme parle ou tape une touche, Tantie répond. Pour chaque tour, on affiche
-les sons joués (ou « audio à venir »), les sous-titres, puis le JSON reçu par la console.
+les sons joués (ou le repli français avec « audio dioula à venir »), les sous-titres, puis le JSON reçu par la console.
 
 La femme suit un rôle simple décrit dans chaque scène (la fiche qu'elle cherche, si elle est
 en danger, si elle accepte le résumé). Ainsi la répétition reste juste même si Tantie pose
@@ -49,6 +49,7 @@ class Scene:
     question: str
     fiche: str | None                          # la fiche qu'elle cherche : elle tape 1 quand on la lui propose
     en_danger: bool = False                    # elle répond oui à « Tu es en danger là, maintenant ? »
+    mineure: bool = False                      # sa réponse à P-AGE « Tu as moins de 18 ans ? »
     touches_apres_fiche: tuple[str, ...] = ("0",)   # après la lecture : 1 pour J-02, puis 0 pour la conseillère
     consentement: str = "1"                    # sa réponse à P-CONS : 1 = oui, 2 = non
     fin_attendue: str = "transfert"
@@ -61,8 +62,8 @@ SCENES = (
           touches_apres_fiche=("1", "0"), consentement="1", fiches_attendues=("J-01", "J-02")),
     Scene("Cas 2 : déni de ressources (elle refuse le résumé)", "Il prend tout mon argent", "J-04",
           consentement="2", fiches_attendues=("J-04",)),
-    Scene("Cas 3 : mariage forcé d'une mineure", "On veut me marier, j'ai 15 ans", "A-01",
-          consentement="1", fiches_attendues=("A-01",), priorite_attendue="urgente"),
+    Scene("Cas 3 : mariage forcé d'une mineure (l'âge est demandé)", "On veut me marier, j'ai 15 ans", "A-01",
+          mineure=True, consentement="1", fiches_attendues=("A-01",), priorite_attendue="urgente"),
     Scene("Danger dit à demi-mot", "Je suis dans les toilettes, il cherche la clé", None, en_danger=True,
           fin_attendue="transfert_urgent", fiches_attendues=(ID_DANGER,), priorite_attendue="urgente"),
     Scene("Question hors sujet : pas de réponse inventée", "Comment on prépare la sauce graine ?", None,
@@ -94,6 +95,8 @@ def reaction(scene: Scene, d: Decision, touches_restantes: list[str], menu_secou
         if d.fiche_id == ID_DANGER:
             return ("touche", "1" if scene.en_danger else "2")
         return ("touche", "1" if d.fiche_id == scene.fiche else "2")
+    if d.type == "age":
+        return ("touche", "1" if scene.mineure else "2")
     if d.type == "fiche":
         return ("touche", touches_restantes.pop(0) if touches_restantes else "0")
     if d.type == "consentement":
@@ -116,8 +119,8 @@ def afficher(d: Decision, ecrire: Callable[[str], None], duree_ms: float | None 
     ) if x]
     ecrire(f"  [Tantie] {d.type}" + (f"  ({', '.join(details)})" if details else ""))
     for e in d.a_jouer:
-        son = e.audio if e.audio else f"audio à venir ({e.code}_dioula.mp3 manque)"
-        marques = "".join(f" [{b}]" for b in e.bandeaux if b != "audio à venir")
+        son = f"audio/{e.audio}" if e.audio else "pas d'audio : sous-titre seul"
+        marques = "".join(f" [{b}]" for b in e.bandeaux)
         ecrire(f"      son   : {e.code} -> {son}{marques}")
         texte = e.sous_titre_dioula_fr or e.sous_titre_fr
         etiquette = "sous-titre (ce qu'elle a dit)" if e.sous_titre_dioula_fr else "sous-titre"
@@ -134,7 +137,7 @@ def afficher(d: Decision, ecrire: Callable[[str], None], duree_ms: float | None 
 def jouer_scene(moteur: Moteur, scene: Scene, ecrire: Callable[[str], None] = print,
                 pause: Callable[[], None] | None = None) -> Bilan:
     bilan = Bilan(scene)
-    etat: EtatAppel = moteur.nouvel_appel("dioula")
+    etat: EtatAppel = moteur.nouvel_appel("dyu")
     menu_secours = moteur.base.phrases["P-INC-2"].menu
     touches = list(scene.touches_apres_fiche)
     d = moteur.accueil(etat)
@@ -150,7 +153,7 @@ def jouer_scene(moteur: Moteur, scene: Scene, ecrire: Callable[[str], None] = pr
         if genre == "parle":
             ecrire(f"  [Femme] dit : « {valeur} »")
             debut = time.perf_counter()
-            d = moteur.decide(valeur, "dioula", etat)
+            d = moteur.decide(valeur, "dyu", etat)
             afficher(d, ecrire, (time.perf_counter() - debut) * 1000)
         else:
             ecrire(f"  [Femme] tape {valeur}")
@@ -195,12 +198,12 @@ def repeter(moteur: Moteur, scenes, ecrire: Callable[[str], None] = print,
         etat = "OK   " if b.ok else "ÉCART"
         ecrire(f"  Scène {numero}  {etat}  {b.scene.titre}")
         ecrire(f"            fiches {', '.join(b.fiches) or 'aucune'} ; priorité {b.priorite} ;"
-               f" {b.audios_manquants} audio(s) manquant(s) sur {b.sons} sons")
+               f" {b.audios_manquants} audio(s) dioula à venir sur {b.sons} sons")
         for ecart in b.ecarts:
             ecrire(f"            -> {ecart}")
     manquants = sum(b.audios_manquants for b in bilans)
     if manquants:
-        ecrire(f"\n{manquants} son(s) sans audio : le simulateur affichera le sous-titre et « audio à venir »."
+        ecrire(f"\n{manquants} son(s) sans audio dioula : le français est joué et le simulateur affiche « audio dioula à venir »."
                " Voir scripts/check_audios.py.")
     return bilans
 

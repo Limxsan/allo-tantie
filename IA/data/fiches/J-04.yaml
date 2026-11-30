@@ -1,4 +1,4 @@
-# Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
+# Fiche Allô Tantie, créée par scripts/import_fiches.py (textes : script v2 ; mots-clés : fiches_demo.json).
 # Schéma vérifié par moteur/donnees.py : un champ manquant bloque le démarrage.
 # relu_par: null = fiche de démonstration non relue (refusée en mode production).
 id: J-04
@@ -10,7 +10,8 @@ danger: false
 gravite: 1
 selection_par_texte: true
 phrase_confirmation: P-CONF-J04
-texte_fr: 'Prendre votre argent, vous interdire de travailler, refuser de nourrir la famille ou garder vos papiers, c''est aussi une forme de violence. On l''appelle le déni de ressources, et c''est la violence la plus signalée en Côte d''Ivoire. Vous n''êtes pas seule. Une conseillère peut vous expliquer vos droits et les aides possibles : tapez 0 pour lui parler.'
+demande_age: false
+texte_fr: Il prend ton argent, il t'empêche de travailler, il ne donne rien pour manger, il garde tes papiers... Ma fille, ça aussi c'est une violence. On appelle ça le déni de ressources. Et tu sais, c'est ce que les femmes signalent le plus ici en Côte d'Ivoire. Tu n'es pas seule. Une conseillère peut t'expliquer tes droits. Tape 0 pour lui parler.
 sous_titre_dioula_fr: null
 exemples:
 - Il prend tout mon argent
@@ -26,6 +27,8 @@ exemples:
 - Il garde ma carte d'identité
 - Il ne laisse rien à manger quand il part
 - Mon mari contrôle tout l'argent de la tontine
+- Il m'empêche de travailler
+- Il a pris l'argent de mon commerce
 mots_cles:
 - argent
 - boutique
@@ -71,12 +74,12 @@ mots_cles:
 - permissions
 - ressource
 mots_cles_dioula: []
-source: Loi n° 2021-894 du 21 décembre 2021 ; données VBG 2024
-date_redaction: 2026-11-29
+source: Statistiques 2024 du MFFE (4 394 cas de déni de ressources sur 9 607 cas de VBG), citées par l'AIP le 27 novembre 2025
+date_redaction: 2026-11-30
 date_revue: null
 relu_par: null
 action: menu
 menu:
   '0': transfert
-audio_fr: audio/J-04_fr.mp3
-audio_dioula: audio/J-04_dioula.mp3
+audio_fr: audio/fr/J-04.mp3
+audio_dioula: audio/dyu/J-04.mp3

@@ -1,25 +1,30 @@
 """Le moteur d'Allô Tantie : à chaque tour, il choisit ce que Tantie fait. Il ne génère jamais de texte.
 
-Le serveur (rôle 1) l'utilise ainsi :
+Le serveur (rôle 1) garde le rappel neutre (P-VERIF), le choix de la langue, la voix (Whisper),
+la console et le nettoyage des appels. Après le choix de la langue, le moteur pilote :
 
     moteur = Moteur()                       # au démarrage : affiche le mode en grand
-    etat = moteur.nouvel_appel("dioula")
-    d = moteur.accueil(etat)                # P-ACC-1
-    d = moteur.decide(texte, "dioula", etat)   # la question (transcrite ou tapée)
+    etat = moteur.nouvel_appel("dyu")       # codes ISO : fr, dyu (dioula), bci (baoulé)
+    d = moteur.accueil(etat)                # P-ACC-1 (+ menu à touches si menu_a_touches=True)
+    d = moteur.decide(texte, "dyu", etat)   # la question (transcrite ou tapée)
     d = moteur.on_key("1", etat)            # une touche du clavier
     d = moteur.on_timeout(etat)             # d.delai_s secondes sans réponse
     # jouer d.a_jouer dans l'ordre ; si d.transfert : l'envoyer à la console ;
     # si d.statistique : la garder (thème, langue, heure) ; si d.fin_appel : raccrocher.
 
-Ordre de décision à chaque tour :
-1. Danger d'abord : touche 9 ou mot-clé de danger -> transfert urgent. Sans le modèle.
-2. Touches : 0 = conseillère, # = sortie rapide, puis le menu en cours.
-3. Sélection d'une fiche, toujours confirmée (« Tape 1 pour oui ») avant d'être lue.
-4. Pas compris : P-INC-1, puis le menu P-INC-2, puis X-00 et la conseillère.
+Ordre de décision à chaque tour (script v2 et décisions du 30/11) :
+1. Touche 9 : transfert urgent immédiat, à tout moment.
+2. Mot de danger dans la question : « Tu es en danger là, maintenant ? » d'abord (P-CONF-U01).
+   1 = transfert urgent ; 2 = on continue avec la fiche trouvée ; silence = transfert urgent.
+3. Touches : 0 = conseillère, # = sortie rapide, puis le menu en cours.
+4. Fiche trouvée par la voix ou le texte : toujours confirmée (« Tape 1 pour oui ») avant d'être lue.
+   Fiche choisie par une touche annoncée : lue sans confirmation.
+5. Fiche qui le demande (A-01) : l'âge est DEMANDÉ (P-AGE) avant la lecture, jamais deviné.
+6. Pas compris : P-INC-1, puis le menu P-INC-2, puis X-00 et la conseillère.
 Le texte de la question n'est gardé nulle part après la décision.
 
-Phrases que le moteur n'utilise pas lui-même, laissées au serveur pour l'attente :
-P-ECO-2 (« attends un peu, je regarde ») et P-EMO-PEUR.
+Phrases que le moteur ne joue pas lui-même : P-VERIF, P-LANG, P-SORTIE au rappel (serveur),
+P-ECO-2 et P-ATTENTE (attente pendant la recherche).
 """
 
 from __future__ import annotations
@@ -30,17 +35,18 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from . import config
-from .audio import trouver_audio
-from .donnees import RACINE, Base, charger_base
-from .garde_fous import TOUCHE_CONSEILLERE, TOUCHE_DANGER, TOUCHE_SORTIE, detecter_danger, detecter_mineure
-from .modeles import TEXTE_AUDIO_MANQUANT, TEXTE_FICHE_DEMO, Decision, Element, EtatAppel
+from .audio import DOSSIER_AUDIO_PAR_DEFAUT, bandeau_audio_manquant, trouver_audio
+from .donnees import RACINE, Base, charger_base, code_langue
+from .garde_fous import TOUCHE_CONSEILLERE, TOUCHE_DANGER, TOUCHE_SORTIE, detecter_danger
+from .modeles import TEXTE_FICHE_DEMO, Decision, Element, EtatAppel
 from .selection import ID_DANGER, ResultatSelection, Selecteur
-from .transfert import construire_transfert
+from .transfert import LANGUE_JSON, construire_transfert
 
 log = logging.getLogger("allo_tantie.moteur")
 
 ID_SECOURS = "X-00"
 OUI, NON = "1", "2"
+INCERTAIN = ResultatSelection("incertain", None, None, None, "pas de texte", "aucun")
 
 
 class Moteur:
@@ -50,18 +56,25 @@ class Moteur:
         environ: Mapping[str, str] | None = None,
         selecteur: Selecteur | None = None,
         afficher: bool = True,
+        charger_modele: bool = True,
+        dossier_audio: Path | None = None,
     ):
-        """environ : pour les tests (sinon les variables d'environnement et le fichier .env)."""
+        """
+        environ        : pour les tests (sinon les variables d'environnement et le fichier .env).
+        charger_modele : False = sélection par mots-clés seulement (tests du serveur, sans modèle).
+        dossier_audio  : le dossier audio/ du serveur (audio/<langue>/<CODE>.mp3).
+        """
         if environ is None:
             config.charger_env()
         self.racine = racine
+        self.dossier_audio = dossier_audio or DOSSIER_AUDIO_PAR_DEFAUT
         self.mode = config.lire_mode(environ)
         self.delai_s = config.lire_delai(environ)
         self.base: Base = charger_base(racine / "data")
         # Le modèle se charge en arrière-plan : en attendant, mots-clés et touches.
         self.selecteur = selecteur or Selecteur(
             self.base, config.lire_parametres_selection(), dossier_modele=config.lire_dossier_modele(environ),
-            charger_modele=True, annoncer=afficher,
+            charger_modele=charger_modele, annoncer=afficher,
         )
         if afficher:
             config.afficher_banniere(environ)
@@ -88,32 +101,49 @@ class Moteur:
 
     # ------------------------------------------------------------ ce que le serveur appelle
 
-    def nouvel_appel(self, langue: str = "dioula") -> EtatAppel:
-        return EtatAppel(langue=langue)
+    def nouvel_appel(self, langue: str = "dyu") -> EtatAppel:
+        return EtatAppel(langue=code_langue(langue))
 
-    def accueil(self, etat: EtatAppel) -> Decision:
+    def accueil(self, etat: EtatAppel, menu_a_touches: bool = False) -> Decision:
+        """P-ACC-1. Avec menu_a_touches (baoulé, sans reconnaissance vocale) : P-ACC-1 puis le menu P-INC-2."""
         etat.etape = "accueil"
         etat.derniere_invite = None
-        return self._decision("accueil", etat, [self._phrase("P-ACC-1", etat)], attend="parole")
+        elements = [self._phrase("P-ACC-1", etat)]
+        if menu_a_touches:
+            self._entrer_dans_le_menu(etat)
+            elements.append(self._phrase("P-INC-2", etat))
+            return self._decision("accueil", etat, elements, phrase_code="P-ACC-1", attend="touche",
+                                  touches=self._touches_de("P-INC-2"), motif="menu à touches")
+        return self._decision("accueil", etat, elements, phrase_code="P-ACC-1", attend="parole")
+
+    def menu_a_touches(self, etat: EtatAppel, motif: str) -> Decision:
+        """Le menu P-INC-2 tout de suite (ex. voix en dioula : reconnaissance pas encore branchée)."""
+        etat.relances = 0
+        if etat.etape in ("transfere", "termine"):
+            return self._attente(etat)
+        self._entrer_dans_le_menu(etat)
+        return self._decision("incertain", etat, [self._phrase("P-INC-2", etat)], phrase_code="P-INC-2",
+                              motif=motif, attend="touche", touches=self._touches_de("P-INC-2"))
 
     def decide(self, texte: str | None, langue: str, etat: EtatAppel) -> Decision:
         """Un tour à partir de la question (transcrite ou tapée). Le texte est oublié après."""
-        etat.langue = langue
+        etat.langue = code_langue(langue)
         etat.relances = 0
-        texte = texte or ""
-
-        # 1. Danger d'abord, avant toute recherche de fiche, sans le modèle.
-        mot = detecter_danger(texte, (*self.base.danger_fr, *self.base.danger_dioula))
-        if mot:
-            return self._transfert_urgent(etat, f"mot-clé : {mot}")
         if etat.etape in ("transfere", "termine"):
             return self._attente(etat)
-        if detecter_mineure(texte):
-            etat.mineure = True
+        texte = texte or ""
+        mot = detecter_danger(texte, (*self.base.danger_fr, *self.base.danger_dioula))
+        resultat = self.selecteur.selectionner(texte) if texte.strip() else INCERTAIN
+        del texte   # la question n'est gardée nulle part
 
-        # 2. Sélection d'une fiche. Le texte n'est ni gardé ni renvoyé.
-        resultat = self.selecteur.selectionner(texte)
-        del texte
+        # 1. Mot de danger : la question du danger d'abord, avec la fiche trouvée en réserve.
+        if mot:
+            etat.signal_danger = f"mot-clé : {mot}"
+            suivante = resultat.fiche_id if resultat.issue == "proposer" else None
+            if suivante == ID_DANGER:
+                suivante = resultat.fiche_suivante
+            return self._confirmer(etat, ID_DANGER, suivante, resultat, motif=etat.signal_danger, rassurer=True)
+        # 2. Une fiche proposée, toujours avec confirmation.
         if resultat.issue == "proposer":
             return self._confirmer(etat, resultat.fiche_id, resultat.fiche_suivante, resultat)
         return self._incertain(etat, resultat)
@@ -123,7 +153,7 @@ class Moteur:
         etat.relances = 0
         touche = (touche or "").strip()
 
-        if touche == TOUCHE_DANGER:                       # à tout moment
+        if touche == TOUCHE_DANGER:                       # à tout moment : transfert urgent immédiat
             return self._transfert_urgent(etat, "touche 9")
         if touche == TOUCHE_SORTIE:                       # à tout moment, sans trace
             return self._sortie(etat)
@@ -144,12 +174,21 @@ class Moteur:
         if etat.etape == "confirmation":
             if touche == OUI:
                 if etat.fiche_proposee == ID_DANGER:
-                    return self._transfert_urgent(etat, "danger confirmé (touche 1)")
+                    motif = "danger confirmé (touche 1)"
+                    return self._transfert_urgent(etat, f"{motif}, {etat.signal_danger}" if etat.signal_danger else motif)
                 return self._lire_fiche(etat, etat.fiche_proposee, "confirmée (touche 1)")
             if touche == NON:
+                if etat.fiche_proposee == ID_DANGER:
+                    etat.signal_danger = None   # elle a dit qu'elle n'est pas en danger maintenant
                 if etat.fiche_suivante:
                     return self._confirmer(etat, etat.fiche_suivante, None, None, "non au danger : autre fiche")
                 return self._incertain(etat, None, "non (touche 2)")
+            return self._relance(etat, "touche non prévue")
+
+        if etat.etape == "age":
+            if touche in (OUI, NON):
+                etat.mineure = touche == OUI
+                return self._lire_fiche(etat, etat.fiche_apres_age, "âge répondu (touche " + touche + ")")
             return self._relance(etat, "touche non prévue")
 
         if etat.etape == "menu_secours":
@@ -174,7 +213,7 @@ class Moteur:
         if etat.relances == 0:
             etat.relances = 1
             code = etat.derniere_invite or "P-ECO-1"
-            attend = "touche" if code != "P-ECO-1" and code != "P-INC-1" else "parole"
+            attend = "parole" if code in ("P-ECO-1", "P-INC-1") else "touche"
             return self._decision(
                 "relance", etat, [self._phrase(code, etat)], phrase_code=code,
                 motif="pas de réponse : on repose la question", attend=attend,
@@ -185,7 +224,9 @@ class Moteur:
             return self._transferer(etat, consentement=False)   # pas de réponse = pas de résumé
         if etat.etape == "confirmation" and etat.fiche_proposee == ID_DANGER:
             # Question du danger restée sans réponse : elle ne peut peut-être pas parler.
-            return self._transfert_urgent(etat, "question du danger sans réponse", lire_u01=False)
+            motif = "question du danger sans réponse"
+            return self._transfert_urgent(etat, f"{motif}, {etat.signal_danger}" if etat.signal_danger else motif,
+                                          lire_u01=False)
         etat.motif_transfert = "pas de réponse après deux silences"
         return self._transferer(etat, consentement=False)
 
@@ -203,7 +244,7 @@ class Moteur:
 
     def _confirmer(
         self, etat: EtatAppel, fiche_id: str, suivante: str | None,
-        resultat: ResultatSelection | None, motif: str | None = None,
+        resultat: ResultatSelection | None, motif: str | None = None, rassurer: bool = False,
     ) -> Decision:
         fiche = self.base.fiches[fiche_id]
         if fiche_id != ID_DANGER and not self._lisible(fiche_id):
@@ -214,14 +255,21 @@ class Moteur:
         etat.fiche_proposee = fiche_id
         etat.fiche_suivante = suivante
         etat.derniere_invite = fiche.phrase_confirmation
+        elements = [self._phrase("P-EMO-PEUR", etat)] if rassurer else []
+        elements.append(self._phrase(fiche.phrase_confirmation, etat))
         return self._decision(
-            "confirmer", etat, [self._phrase(fiche.phrase_confirmation, etat)],
-            fiche_id=fiche_id, phrase_code=fiche.phrase_confirmation,
+            "confirmer", etat, elements, fiche_id=fiche_id, phrase_code=fiche.phrase_confirmation,
             score=resultat.score if resultat else None,
             motif=motif or (resultat.raison if resultat else ""),
-            mode_selection=resultat.mode if resultat else None,
+            mode_selection=resultat.mode if resultat and resultat.mode != "aucun" else None,
             attend="touche", touches=[OUI, NON],
         )
+
+    def _entrer_dans_le_menu(self, etat: EtatAppel) -> None:
+        etat.etape = "menu_secours"
+        etat.derniere_invite = "P-INC-2"
+        etat.fiche_proposee = etat.fiche_suivante = None
+        etat.echecs = max(etat.echecs, 2)   # un échec de plus après le menu : X-00 et la conseillère
 
     def _incertain(self, etat: EtatAppel, resultat: ResultatSelection | None, motif: str | None = None) -> Decision:
         etat.echecs += 1
@@ -229,7 +277,7 @@ class Moteur:
         commun = dict(
             score=resultat.score if resultat else None,
             motif=motif or (resultat.raison if resultat else ""),
-            mode_selection=resultat.mode if resultat else None,
+            mode_selection=resultat.mode if resultat and resultat.mode != "aucun" else None,
         )
         if etat.echecs == 1:
             etat.etape = "question"
@@ -237,8 +285,7 @@ class Moteur:
             return self._decision("incertain", etat, [self._phrase("P-INC-1", etat)],
                                   phrase_code="P-INC-1", attend="parole", **commun)
         if etat.echecs == 2:
-            etat.etape = "menu_secours"
-            etat.derniere_invite = "P-INC-2"
+            self._entrer_dans_le_menu(etat)
             return self._decision("incertain", etat, [self._phrase("P-INC-2", etat)], phrase_code="P-INC-2",
                                   attend="touche", touches=self._touches_de("P-INC-2"), **commun)
         # 3e échec : X-00 (pas de réponse sûre), puis la conseillère.
@@ -249,9 +296,18 @@ class Moteur:
         fiche = self.base.fiches[fiche_id]
         if not self._lisible(fiche_id):
             return self._refus_non_relue(etat, fiche_id)
+        if fiche.demande_age and etat.mineure is None:
+            # L'âge est demandé, jamais deviné : P-AGE avant de lire la fiche.
+            etat.etape = "age"
+            etat.fiche_apres_age = fiche_id
+            etat.fiche_proposee = etat.fiche_suivante = None
+            etat.derniere_invite = "P-AGE"
+            return self._decision("age", etat, [self._phrase("P-AGE", etat)], fiche_id=fiche_id,
+                                  phrase_code="P-AGE", motif=f"{motif} ; l'âge est demandé avant {fiche_id}",
+                                  attend="touche", touches=[OUI, NON])
         etat.etape = "apres_fiche"
         etat.fiche_courante = fiche_id
-        etat.fiche_proposee = etat.fiche_suivante = None
+        etat.fiche_proposee = etat.fiche_suivante = etat.fiche_apres_age = None
         etat.derniere_invite = None
         etat.echecs = 0
         etat.theme = fiche.theme
@@ -312,7 +368,9 @@ class Moteur:
 
     def _sortie(self, etat: EtatAppel) -> Decision:
         """Touche # : phrase neutre « comme une pub », puis fin. Rien n'est gardé, pas même la statistique."""
+        langue = etat.langue
         etat.effacer()
+        etat.langue = langue
         etat.etape = "termine"
         return self._decision("fin_neutre", etat, [self._phrase("P-SORTIE", etat)], phrase_code="P-SORTIE",
                               motif="sortie rapide (touche #)", fin_appel=True)
@@ -333,24 +391,29 @@ class Moteur:
         """En production, seule une fiche relue peut être lue. En démo, toutes (avec la mention)."""
         return self.base.fiches[fiche_id].relue or self.mode == "demo"
 
+    def _audio(self, code: str, etat: EtatAppel) -> tuple[str | None, str | None, bool, list[str]]:
+        audio, langue_jouee = trouver_audio(code, etat.langue, self.dossier_audio)
+        manquant = langue_jouee != etat.langue
+        return audio, langue_jouee, manquant, [bandeau_audio_manquant(etat.langue)] if manquant else []
+
     def _fiche(self, fiche_id: str, etat: EtatAppel) -> Element:
         f = self.base.fiches[fiche_id]
-        audio = trouver_audio(f.id, etat.langue, self.racine)
+        audio, langue_jouee, manquant, bandeaux = self._audio(f.id, etat)
         non_relue = not f.relue
-        bandeaux = ([TEXTE_AUDIO_MANQUANT] if audio is None else []) + ([TEXTE_FICHE_DEMO] if non_relue else [])
         return Element(
-            code=f.id, genre="fiche", audio=audio, audio_manquant=audio is None, sous_titre_fr=f.texte_fr,
-            sous_titre_dioula_fr=f.sous_titre_dioula_fr if etat.langue == "dioula" else None,
-            source=f.source, est_demo_non_relue=non_relue, bandeaux=bandeaux,
+            code=f.id, genre="fiche", audio=audio, langue_audio=langue_jouee, audio_manquant=manquant,
+            sous_titre_fr=f.texte_fr, sous_titre_dioula_fr=f.sous_titre_dioula_fr if langue_jouee == "dyu" else None,
+            source=f.source, est_demo_non_relue=non_relue,
+            bandeaux=bandeaux + ([TEXTE_FICHE_DEMO] if non_relue else []),
         )
 
     def _phrase(self, code: str, etat: EtatAppel) -> Element:
         p = self.base.phrases[code]
-        audio = trouver_audio(p.code, etat.langue, self.racine)
+        audio, langue_jouee, manquant, bandeaux = self._audio(p.code, etat)
         return Element(
-            code=p.code, genre="phrase", audio=audio, audio_manquant=audio is None, sous_titre_fr=p.texte_fr,
-            sous_titre_dioula_fr=p.sous_titre_dioula_fr if etat.langue == "dioula" else None,
-            source=None, est_demo_non_relue=False, bandeaux=[TEXTE_AUDIO_MANQUANT] if audio is None else [],
+            code=p.code, genre="phrase", audio=audio, langue_audio=langue_jouee, audio_manquant=manquant,
+            sous_titre_fr=p.texte_fr, sous_titre_dioula_fr=p.sous_titre_dioula_fr if langue_jouee == "dyu" else None,
+            source=None, est_demo_non_relue=False, bandeaux=bandeaux,
         )
 
     def _touches_de(self, code: str) -> list[str]:
@@ -359,7 +422,8 @@ class Moteur:
 
     def _statistique(self, etat: EtatAppel) -> dict:
         """La seule trace gardée : thème, langue, heure (arrondie à l'heure)."""
-        return {"theme": etat.theme or "inconnu", "langue": etat.langue, "heure": f"{dt.datetime.now().hour:02d}h"}
+        return {"theme": etat.theme or "inconnu", "langue": LANGUE_JSON.get(etat.langue, etat.langue),
+                "heure": f"{dt.datetime.now().hour:02d}h"}
 
     def _decision(self, type_: str, etat: EtatAppel, elements: list[Element], *, touches: list[str] | None = None,
                   attend: str | None = None, **champs) -> Decision:

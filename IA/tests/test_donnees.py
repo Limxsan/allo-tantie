@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from scripts.import_fiches import MOTS_CLES_AJOUTES, lire_phrases_script
+from scripts.import_fiches import (
+    MOTS_CLES_AJOUTES,
+    PHRASES_SERVEUR,
+    SOURCES,
+    lire_phrases_script,
+    lire_questions_types,
+    lire_script,
+)
 from moteur.donnees import (
     CHAMPS_FICHE,
     CODES_PHRASES,
@@ -78,29 +85,65 @@ def test_apres_j01_la_touche_1_mene_a_j02(base):
     assert base.fiches["J-01"].menu == {"1": "J-02", "0": "transfert"}
 
 
-def test_textes_identiques_au_json_d_origine(base):
+def test_textes_des_fiches_mot_pour_mot_de_la_version_2_du_script(base):
+    script = lire_script()
+    for f in base.fiches.values():
+        assert f.texte_fr == script[f.id]["texte_fr"], f.id
+        assert f.source == SOURCES[f.id], f.id
+
+
+def test_exemples_et_mots_cles_du_json_plus_les_ajouts_declares(base):
     sources = json.loads((RACINE / "fiches_demo.json").read_text(encoding="utf-8"))
+    questions_v2 = lire_questions_types()
     assert len(sources) == len(base.fiches)
     for s in sources:
         f = base.fiches[s["id"]]
-        assert f.texte_fr == s["reponse_fr"], s["id"]
-        assert list(f.exemples) == s["exemples"], s["id"]
+        # Exemples : ceux du JSON, puis les questions types de la v2 qui n'y sont pas déjà.
+        attendus = s["exemples"] + [q for q in questions_v2.get(s["id"], []) if q not in s["exemples"]]
+        assert list(f.exemples) == attendus, s["id"]
         # Mots-clés : ceux du JSON, plus seulement les ajouts d'équipe déclarés dans import_fiches.py.
         assert set(f.mots_cles) == set(s["mots_cles"]) | set(MOTS_CLES_AJOUTES.get(s["id"], [])), s["id"]
         assert len(f.mots_cles) == len(set(f.mots_cles)), f"{s['id']} : mot-clé en double"
-        assert f.source == s["source"], s["id"]
-        assert f.audio_dioula == f"audio/{s['audio']}", s["id"]
 
 
-def test_les_16_phrases_du_parcours_sont_la(base):
-    assert set(CODES_PHRASES) <= set(base.phrases)
+def test_aucun_fait_retire_par_la_version_2_ne_reste(base):
+    """Faits non confirmés retirés par le script v2 : ils ne doivent plus jamais être dits."""
+    retires = ["24 heures", "pas besoin d'avoir porté plainte", "pas besoin de certificat", "certificat médical",
+               "1308 vous répond jour et nuit", "1308 répond jour et nuit", "c'est une femme",
+               "trouver un endroit sûr", "appelle aussi le 116", "appelez aussi le 116"]
+    textes = [(f.id, f.texte_fr) for f in base.fiches.values()] + [(p.code, p.texte_fr) for p in base.phrases.values()]
+    trouves = [(code, fait) for code, texte in textes for fait in retires if fait.lower() in texte.lower()]
+    assert trouves == []
 
 
-def test_phrases_mot_pour_mot_du_script_de_la_locutrice(base):
-    script = {p["code"]: p["texte_fr"] for p in lire_phrases_script()}
+def test_tutoiement_dans_les_textes_de_la_locutrice(base):
+    """La v2 tutoie (« ma fille ») ; seules P-VERIF et P-LANG vouvoient, car elles sont neutres « comme une pub »."""
+    vouvoiement = re.compile(r"\b(vous|votre|vos|tapez)\b", re.IGNORECASE)
+    neutres = {"P-VERIF", "P-LANG", "P-ATTENTE", "P-SORTIE"}
+    textes = [(f.id, f.texte_fr) for f in base.fiches.values()]
+    textes += [(p.code, p.texte_fr) for p in base.phrases.values() if p.code not in neutres]
+    assert [code for code, texte in textes if vouvoiement.search(texte)] == []
+
+
+def test_l_age_est_demande_avant_a01_et_seulement_a01(base):
+    assert [f.id for f in base.fiches.values() if f.demande_age] == ["A-01"]
+    assert base.phrases["P-AGE"].menu == {"1": "oui", "2": "non"}
+
+
+def test_les_20_phrases_du_parcours_sont_la(base):
+    assert set(CODES_PHRASES) == set(base.phrases) and len(base.phrases) == 20
+
+
+def test_phrases_mot_pour_mot_du_script_v2_de_la_locutrice(base):
+    script = {p["code"]: p["texte_fr"] for p in [*lire_phrases_script(), *PHRASES_SERVEUR]}
     assert set(script) == set(base.phrases)
     for code, texte in script.items():
         assert base.phrases[code].texte_fr == texte, code
+
+
+def test_choix_de_la_langue_en_codes_iso(base):
+    assert base.phrases["P-LANG"].menu == {"1": "fr", "2": "dyu", "3": "bci"}
+    assert base.phrases["P-VERIF"].menu == {"1": "oui"}
 
 
 def test_menu_de_secours_p_inc_2(base):
@@ -134,12 +177,12 @@ def test_chaque_touche_annoncee_est_geree_et_inversement(base):
         assert set(menu) <= annoncees, f"{code} gère une touche que le texte n'annonce pas"
 
 
-def test_chemins_audio_suivent_la_convention(base):
+def test_chemins_audio_suivent_le_rangement_du_serveur(base):
     for f in base.fiches.values():
-        assert f.audio_dioula == f"audio/{f.id}_dioula.mp3"
-        assert f.audio_fr == f"audio/{f.id}_fr.mp3"
+        assert f.audio_dioula == f"audio/dyu/{f.id}.mp3"
+        assert f.audio_fr == f"audio/fr/{f.id}.mp3"
     for p in base.phrases.values():
-        assert p.audio_dioula == f"audio/{p.code}_dioula.mp3"
+        assert p.audio_dioula == f"audio/dyu/{p.code}.mp3"
 
 
 # ---------------------------------------------------------------- fiches cassées : le chargement doit refuser
@@ -168,7 +211,9 @@ def test_un_champ_manquant_fait_echouer_le_chargement(tmp_path, champ):
         ({"menu": {"#": "transfert"}}, "la touche # est réservée"),
         ({"menu": {1: "J-02"}}, "écrire la touche entre guillemets"),
         ({"menu": {"0": "J-02"}}, "la touche 0 mène toujours à « transfert »"),
-        ({"audio_dioula": "../secret.mp3"}, "audio_dioula doit ressembler à audio/CODE_langue.mp3"),
+        ({"audio_dioula": "../secret.mp3"}, "audio_dioula doit ressembler à audio/<langue>/CODE.mp3"),
+        ({"audio_dioula": "audio/dyu/../../secret.mp3"}, "audio_dioula doit ressembler à audio/<langue>/CODE.mp3"),
+        ({"demande_age": "oui"}, "demande_age a un mauvais type"),
         ({"id": "j4"}, "id invalide : j4"),
         ({"selection_par_texte": True, "exemples": []}, "doit avoir des exemples et une phrase_confirmation"),
     ],

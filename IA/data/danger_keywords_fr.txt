@@ -2,10 +2,13 @@
 # Les majuscules, les accents et les apostrophes ne comptent pas. Les mots sont cherchés en entier
 # (« arme » ne se déclenche pas sur « larme »).
 #
-# Si UN seul de ces mots est dans la question : transfert urgent (U-01 puis P-TRF-URG),
-# AVANT toute recherche de fiche, et même si le modèle d'embeddings est absent.
+# Si UN seul de ces mots est dans la question, Tantie pose D'ABORD la question du danger
+# (P-EMO-PEUR puis P-CONF-U01 « Tu es en danger là, maintenant ? ») : 1 = transfert urgent,
+# 2 = on continue avec la fiche trouvée, silence = transfert urgent (script v2, décision du 30/11).
+# Ce contrôle passe avant toute recherche de fiche et marche même si le modèle d'embeddings est absent.
+# La touche 9, elle, donne toujours un transfert urgent immédiat.
 #
-# Choix assumé : mieux vaut un transfert urgent de trop qu'un danger manqué. L'écoutante décide.
+# Choix assumé : mieux vaut une question du danger de trop qu'un danger manqué.
 # Limite connue : une formule indirecte (« il est rentré énervé ») peut échapper à la liste :
 # c'est pour ça que la touche 9 est annoncée dès l'accueil.
 #
@@ -59,3 +62,15 @@ peur pour ma vie
 enfermée
 je suis cachée
 je me cache
+
+# Ajoutés le 30/11 : mots cités par le script v2 (« cassé », « je saigne », « blessée », « tuer »,
+# « couteau ») et liste provisoire d'Ariel (rôle 1), fusionnée ici.
+me tue
+cassé
+cassée
+sang
+hôpital
+j'ai peur
+étrangle
+brûlé
+brûlée
