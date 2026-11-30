@@ -100,7 +100,7 @@ MOTS_CLES_AJOUTES = {
 # Touches proposées par les phrases (le texte dit « Tape 1 pour oui, 2 pour non », etc.).
 MENU_OUI_NON = {"1": "oui", "2": "non"}
 MENUS_PHRASES = {
-    "P-LANG": {"0": "fr", "1": "dyu"},   # ici, 0 n'est pas la conseillère
+    "P-LANG": {"1": "dyu", "2": "fr"},
     "P-CONF-J01": MENU_OUI_NON,
     "P-CONF-J04": MENU_OUI_NON,
     "P-CONF-A01": MENU_OUI_NON,
@@ -115,7 +115,7 @@ MENUS_PHRASES = {
 PHRASES_SERVEUR = [
     {"code": "P-ATTENTE", "ton": None, "texte_fr": "Je cherche pour vous, un petit instant."},
 ]
-# Audios qui ne dépendent pas de la langue (P-LANG est bilingue) : audio/commun/<CODE>.mp3.
+# P-LANG est bilingue : sa partie dioula (voix de maman) est rangée dans audio/commun/P-LANG.mp3.
 AUDIOS_COMMUNS = {"P-LANG"}
 
 ENTETE_FICHE = """\
@@ -127,7 +127,8 @@ ENTETE_FICHE = """\
 ENTETE_PHRASES = """\
 # Phrases du parcours d'Allô Tantie, reprises MOT POUR MOT de la version 2 du script de la locutrice
 # (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-ATTENTE (serveur).
-# P-LANG (en tête) est bilingue : un seul audio, audio/commun/P-LANG.mp3.
+# P-LANG (en tête) est bilingue : la partie française (audio/fr/P-LANG), puis la partie dioula
+# dite par maman (audio/commun/P-LANG.mp3).
 # texte_fr : ce que la locutrice a reçu à dire (sert au moteur et au sous-titre).
 # sous_titre_dioula_fr : à remplir après l'enregistrement, avec ce qu'elle a VRAIMENT dit.
 # menu : les touches que la phrase annonce.

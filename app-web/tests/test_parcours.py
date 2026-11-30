@@ -45,8 +45,8 @@ def timeout(cid):
     return client.post(f"/call/{cid}/timeout").json()
 
 
-def en_ligne(langue="0"):
-    """Langue choisie (0 français, 1 dioula) : Tantie attend la question."""
+def en_ligne(langue="2"):
+    """Langue choisie (1 dioula, 2 français) : Tantie attend la question."""
     cid = start()["call_id"]
     key(cid, langue)
     return cid
@@ -60,20 +60,27 @@ def test_health():
     assert r["fiches"] == 6 and r["messages"] == 19 and r["selection"] == "mots_cles"
 
 
-def test_rappel_commence_par_le_menu_de_langue_bilingue_et_discret():
+def test_rappel_commence_par_le_menu_de_langue_francais_puis_dioula_de_maman():
     r = start()
-    assert codes(r) == ["P-LANG"] and r["state"] == "LANG"
-    p = r["play"][0]
-    assert p["url"] == "/audio/commun/P-LANG.mp3" and p["bandeaux"] == []
-    assert p["text"] == "Pour parler en français, tape 0. Pour parler en dioula, tape 1."
-    assert "tantie" not in p["text"].lower() and "violence" not in p["text"].lower()
+    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG"
+    francais, dioula = r["play"]
+    assert francais["url"] == "/audio/fr/P-LANG.wav"            # « Pour parler en français, tape 2 »
+    assert dioula["url"] == "/audio/commun/P-LANG.mp3"          # la vraie voix de maman, jamais remplacée
+    assert francais["text"] == "Pour parler en français, tape 2. Pour parler en dioula, tape 1."
+    assert dioula["text"] == "" and francais["bandeaux"] == []  # un seul sous-titre pour les deux
+    assert "tantie" not in francais["text"].lower() and "violence" not in francais["text"].lower()
     assert r["attend"] == "touche" and r["delai_s"] == 8     # le simulateur lance le délai de 8 s
 
 
-def test_touche_0_francais_et_pas_la_conseillere():
-    r = key(start()["call_id"], "0")
+def test_touche_2_francais():
+    r = key(start()["call_id"], "2")
     assert codes(r) == ["P-ACC-1"] and r["lang"] == "fr" and r["transfer"] is None and not r["ended"]
     assert r["play"][0]["url"] == "/audio/fr/P-ACC-1.wav" and r["play"][0]["bandeaux"] == []
+
+
+def test_touche_0_dans_le_menu_rejoue_le_menu_pas_la_conseillere():
+    r = key(start()["call_id"], "0")
+    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG" and r["transfer"] is None
 
 
 def test_touche_1_dioula_avec_l_audio_de_maman():
@@ -103,23 +110,23 @@ def test_touche_diese_dans_le_menu_sortie_rapide():
 
 def test_autre_touche_rejoue_le_menu_de_langue():
     cid = start()["call_id"]
-    for k in "2345678*":
+    for k in "0345678*":
         r = key(cid, k)
-        assert codes(r) == ["P-LANG"] and r["state"] == "LANG", k
-    assert key(cid, "0")["lang"] == "fr"   # le menu marche toujours après
+        assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG", k
+    assert key(cid, "2")["lang"] == "fr"   # le menu marche toujours après
 
 
 def test_pas_de_reponse_menu_rejoue_une_fois_puis_dioula_par_defaut():
     cid = start()["call_id"]
     r = timeout(cid)
-    assert codes(r) == ["P-LANG"] and r["state"] == "LANG" and r["attend"] == "touche"
+    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG" and r["attend"] == "touche"
     r = timeout(cid)
     assert codes(r) == ["P-ACC-1"] and r["lang"] == "dyu"
     assert "Pas de réponse : dioula par défaut" in r["events"]
 
 
 def test_la_langue_choisie_est_dans_le_resume_de_la_console():
-    for touche, langue, nom in (("0", "fr", "français"), ("1", "dioula", "dioula")):
+    for touche, langue, nom in (("2", "fr", "français"), ("1", "dioula", "dioula")):
         cid = en_ligne(touche)
         key(cid, "0")                    # conseillère
         t = key(cid, "1")["transfer"]    # accord pour le résumé

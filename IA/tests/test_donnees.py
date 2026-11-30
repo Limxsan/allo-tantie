@@ -143,17 +143,17 @@ def test_phrases_mot_pour_mot_du_script_v2_de_la_locutrice(base):
 
 
 def test_choix_de_la_langue_en_codes_iso(base):
-    """P-LANG ouvre l'appel : 0 français, 1 dioula ; P-VERIF n'existe plus."""
-    assert base.phrases["P-LANG"].menu == {"0": "fr", "1": "dyu"}
+    """P-LANG ouvre l'appel : 1 dioula, 2 français (0 n'y est pas) ; P-VERIF n'existe plus."""
+    assert base.phrases["P-LANG"].menu == {"1": "dyu", "2": "fr"}
     assert "P-VERIF" not in base.phrases
-    assert base.phrases["P-LANG"].audio_dioula == "audio/commun/P-LANG.mp3"   # un seul audio, bilingue
+    assert base.phrases["P-LANG"].audio_dioula == "audio/commun/P-LANG.mp3"   # la partie dioula, voix de maman
 
 
 def test_le_menu_de_langue_est_discret(base):
     """Si le mari entend le début du rappel : ni « Tantie » ni « violence »."""
-    texte = base.phrases["P-LANG"].texte_fr.lower()
-    assert texte == "pour parler en français, tape 0. pour parler en dioula, tape 1."
-    assert "tantie" not in texte and "violence" not in texte
+    texte = base.phrases["P-LANG"].texte_fr
+    assert texte == "Pour parler en français, tape 2. Pour parler en dioula, tape 1."
+    assert "tantie" not in texte.lower() and "violence" not in texte.lower()
 
 
 def test_le_script_v2_et_phrases_yaml_concordent():
@@ -206,14 +206,8 @@ def test_chemins_audio_suivent_le_rangement_du_serveur(base):
         assert f.audio_dioula == f"audio/dyu/{f.id}.mp3"
         assert f.audio_fr == f"audio/fr/{f.id}.mp3"
     for p in base.phrases.values():
-        dossier = "commun" if p.code == "P-LANG" else "dyu"   # P-LANG : un seul audio, bilingue
+        dossier = "commun" if p.code == "P-LANG" else "dyu"   # P-LANG : partie dioula de maman
         assert p.audio_dioula == f"audio/{dossier}/{p.code}.mp3"
-
-
-def test_seul_le_menu_de_langue_peut_donner_un_autre_sens_au_0(base):
-    for p in base.phrases.values():
-        if "0" in p.menu and p.code != "P-LANG":
-            assert p.menu["0"] == "transfert", p.code
 
 
 # ---------------------------------------------------------------- fiches cassées : le chargement doit refuser

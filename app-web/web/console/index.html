@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console de l'écoutante</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<main class="console">
+  <header>
+    <h1>Console de l'écoutante <span>· Allô Tantie</span></h1>
+    <p class="avertissement">Transfert vers le 1308 SIMULÉ. Données fictives uniquement. Rien n'est gardé : fermer la page efface la liste.</p>
+  </header>
+
+  <form id="connexion" class="connexion" autocomplete="off">
+    <label for="jeton">Jeton de la console (ALLO_CONSOLE_TOKEN du fichier .env)</label>
+    <div class="ligne">
+      <input id="jeton" type="password" required>
+      <button type="submit">Se connecter</button>
+    </div>
+  </form>
+
+  <p id="etat" class="etat" role="status" aria-live="polite">Déconnectée</p>
+  <p id="vide" class="vide">Aucun transfert pour l'instant. Les appels transférés par Tantie arrivent ici en direct.</p>
+  <ol id="transferts" class="transferts" aria-live="polite" aria-label="Transferts reçus, le plus récent en haut"></ol>
+</main>
+<script src="console.js"></script>
+</body>
+</html>

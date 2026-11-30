@@ -43,8 +43,6 @@ CODES_PHRASES = (
     "P-INC-1", "P-INC-2", "P-CONS", "P-TRF-1", "P-TRF-URG", "P-FIN-1", "P-SORTIE",
     "P-ATTENTE",
 )
-# Le seul menu où 0 ne mène pas à la conseillère : le choix de la langue (0 français, 1 dioula).
-MENU_DE_LANGUE = "P-LANG"
 
 # Codes de langue : la norme ISO 639-3, comme le serveur et les dossiers d'audio (audio/dyu/...).
 LANGUES = ("fr", "dyu", "bci")
@@ -63,7 +61,7 @@ def code_langue(langue: str) -> str:
 MOTIF_ID_FICHE = re.compile(r"^[A-Z]-\d{2}$")
 MOTIF_CODE_PHRASE = re.compile(r"^P-[A-Z0-9]+(-[A-Z0-9]+)*$")
 MOTIF_ID_SCENARIO = re.compile(r"^S-\d{3}$")
-# commun : un audio qui ne dépend pas de la langue (P-LANG, bilingue).
+# commun : la partie dioula du menu de langue P-LANG (voix de maman), jouée avant le choix.
 MOTIF_CHEMIN_AUDIO = re.compile(r"^audio/(fr|dyu|bci|commun)/[A-Za-z0-9-]+\.(mp3|wav)$")
 
 LANGUES_SCENARIO = {"fr", "dyu"}
@@ -251,8 +249,7 @@ def _verifier_liste_de_textes(donnees: dict, nom: str, ou: str) -> list[str]:
     return [f"{ou} : {nom} doit être une liste de textes non vides"]
 
 
-def _verifier_menu(menu: dict, ou: str, zero_conseillere: bool = True) -> list[str]:
-    """zero_conseillere=False : seulement le menu de langue P-LANG (0 = français, avant l'accueil)."""
+def _verifier_menu(menu: dict, ou: str) -> list[str]:
     erreurs = []
     for touche, cible in menu.items():
         if not isinstance(touche, str):
@@ -261,7 +258,7 @@ def _verifier_menu(menu: dict, ou: str, zero_conseillere: bool = True) -> list[s
             erreurs.append(f"{ou} : la touche {touche} est réservée (9 = danger, # = sortie) et ne peut pas être dans un menu")
         elif touche not in TOUCHES_DE_MENU:
             erreurs.append(f"{ou} : touche de menu inconnue : {touche}")
-        elif touche == "0" and cible != "transfert" and zero_conseillere:
+        elif touche == "0" and cible != "transfert":
             erreurs.append(f"{ou} : la touche 0 mène toujours à « transfert » (conseillère)")
         if not isinstance(cible, str):
             erreurs.append(f"{ou} : la cible de la touche {touche} doit être un texte")
@@ -362,7 +359,7 @@ def charger_phrases(fichier: Path = DOSSIER_DATA / "phrases.yaml") -> dict[str, 
                 e.append(f"{ou} : code en double")
             if not d["texte_fr"].strip():
                 e.append(f"{ou} : texte_fr est vide")
-            e += _verifier_menu(d["menu"], ou, zero_conseillere=d["code"] != MENU_DE_LANGUE)
+            e += _verifier_menu(d["menu"], ou)
             e += _verifier_chemin_audio(d["audio_dioula"], "audio_dioula", ou)
         if e:
             erreurs += e

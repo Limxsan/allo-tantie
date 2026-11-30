@@ -169,3 +169,5 @@ def root() -> RedirectResponse:
 
 app.mount("/audio", StaticFiles(directory=config.AUDIO_DIR), name="audio")
 app.mount("/simulator", StaticFiles(directory=config.WEB_DIR / "simulator", html=True), name="simulator")
+# La page de la console de l'écoutante. Montée APRÈS la route /console/stream, qui reste prioritaire.
+app.mount("/console", StaticFiles(directory=config.WEB_DIR / "console", html=True), name="console")

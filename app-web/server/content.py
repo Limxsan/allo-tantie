@@ -14,13 +14,17 @@ PROMPTS = {code: p.texte_fr for code, p in MOTEUR.base.phrases.items()}
 FICHES = MOTEUR.base.fiches
 
 
-def audio_commun(code: str) -> str | None:
-    """URL d'un audio qui ne dépend pas de la langue (P-LANG, bilingue) : audio/commun/<CODE>.mp3."""
-    if not MOTIF_CODE_PHRASE.match(code):   # impossible de sortir du dossier audio
-        return None
+def audio_dans(dossier: str, code: str) -> str | None:
+    """URL de audio/<dossier>/<CODE>.mp3 (ou .wav) s'il existe, sans repli sur un autre dossier.
+
+    Sert au menu de langue P-LANG : la partie française (audio/fr/) puis la partie dioula,
+    dite par maman (audio/commun/P-LANG.mp3).
+    """
+    if dossier not in ("fr", "dyu", "commun") or not MOTIF_CODE_PHRASE.match(code):
+        return None   # impossible de sortir du dossier audio
     for extension in EXTENSIONS:
-        if (config.AUDIO_DIR / "commun" / f"{code}{extension}").is_file():
-            return f"/audio/commun/{code}{extension}"
+        if (config.AUDIO_DIR / dossier / f"{code}{extension}").is_file():
+            return f"/audio/{dossier}/{code}{extension}"
     return None
 
 

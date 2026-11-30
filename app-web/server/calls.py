@@ -1,9 +1,10 @@
 """Parcours d'un appel : le serveur garde le début, puis le moteur du rôle 2 pilote.
 
 Ce que ce fichier garde (rôle 1) :
-- le choix de la langue P-LANG, tout de suite au rappel (audio bilingue, sans « Tantie ») :
-  0 français, 1 dioula ; 9 danger et # sortie rapide restent valables ; autre touche : P-LANG
-  rejoué ; pas de réponse : P-LANG rejoué une fois, puis dioula par défaut ;
+- le choix de la langue P-LANG, tout de suite au rappel (sans « Tantie ») : la partie française
+  (voix française), puis la partie dioula (P-LANG.mp3, voix de maman) ; 1 dioula, 2 français ;
+  9 danger et # sortie rapide restent valables ; autre touche (0 compris) : P-LANG rejoué ;
+  pas de réponse : P-LANG rejoué une fois, puis dioula par défaut ;
 - la langue de l'appel : chaque audio est lu dans la langue choisie, sans repli sur une autre
   (s'il manque : sous-titre et bandeau « audio … à venir ») ;
 - l'envoi du transfert à la console, et l'effacement de l'appel à la fin.
@@ -21,12 +22,12 @@ from dataclasses import dataclass, field
 from moteur.modeles import Decision, EtatAppel
 
 from . import config, console
-from .content import LANGS, audio_commun, text_for
+from .content import LANGS, audio_dans, text_for
 from .tantie import MOTEUR
 
 log = logging.getLogger("allo.calls")
 
-LANGUES_DU_MENU = MOTEUR.base.phrases["P-LANG"].menu   # {"0": "fr", "1": "dyu"}
+LANGUES_DU_MENU = MOTEUR.base.phrases["P-LANG"].menu   # {"1": "dyu", "2": "fr"}
 LANGUE_PAR_DEFAUT = "dyu"     # sans choix (délai, touche 9 dans le menu) : dioula
 TOUCHE_DANGER, TOUCHE_SORTIE = "9", "#"
 
@@ -63,13 +64,17 @@ class Reply:
         self.delai_s: float | None = None
 
     def menu_langue(self) -> "Reply":
-        """P-LANG : un seul audio bilingue (audio/commun/), joué avant le choix. Puis le délai de 8 s."""
-        url = audio_commun("P-LANG")
+        """P-LANG, avant le choix : la partie française (audio/fr/P-LANG), puis la partie dioula
+        dite par maman (audio/commun/P-LANG.mp3). Un seul sous-titre pour les deux. Puis le délai de 8 s."""
+        partie_fr, partie_dyu = audio_dans("fr", "P-LANG"), audio_dans("commun", "P-LANG")
         bandeaux = []
-        if url is None:
-            self.events.append("Audio P-LANG pas encore enregistré : sous-titre seul")
-            bandeaux = ["audio à venir"]
-        self.play.append({"code": "P-LANG", "url": url, "text": text_for("P-LANG"), "bandeaux": bandeaux})
+        for nom, url in (("français", partie_fr), ("dioula", partie_dyu)):
+            if url is None:
+                self.events.append(f"Audio P-LANG en {nom} pas encore enregistré : sous-titre seul")
+                bandeaux.append(f"audio {nom} à venir")
+        self.play.append({"code": "P-LANG", "url": partie_fr, "text": text_for("P-LANG"), "bandeaux": bandeaux})
+        if partie_dyu:   # la suite du même message : pas de 2e sous-titre
+            self.play.append({"code": "P-LANG", "url": partie_dyu, "text": "", "bandeaux": []})
         self.attend, self.delai_s = "touche", MOTEUR.delai_s
         return self
 
@@ -149,12 +154,12 @@ def press_key(call_id: str, key: str) -> dict | None:
     r = Reply(call)
     r.events.append(f"Touche {key}")
     if call.state == "LANG":
-        if key in LANGUES_DU_MENU:                 # 0 français, 1 dioula (ici, 0 n'est pas la conseillère)
+        if key in LANGUES_DU_MENU:                 # 1 dioula, 2 français
             langue = LANGUES_DU_MENU[key]
             return _accueil(r, langue, f"Langue choisie : {LANGS[langue]}").to_dict()
         if key == TOUCHE_DANGER:                   # le danger d'abord : transfert urgent, en dioula
             _fixer_langue(call, LANGUE_PAR_DEFAUT)
-        elif key != TOUCHE_SORTIE:                 # 2 à 8, * : on rejoue le menu
+        elif key != TOUCHE_SORTIE:                 # 0, 3 à 8, * : on rejoue le menu
             call.relances_lang = 0
             return r.menu_langue().to_dict()
 

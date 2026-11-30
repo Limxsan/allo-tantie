@@ -79,7 +79,8 @@ function handle(reply) {
   }
   for (const p of reply.play) {
     const bandeaux = (p.bandeaux || []).map((b) => `<span class="bandeau">${esc(b)}</span>`).join("");
-    addLog("say", `<b>Tantie (${esc(p.code)})</b> : ${esc(p.text)}${bandeaux}`);
+    // Sans texte : la suite audio du même message (partie dioula de P-LANG), déjà sous-titrée.
+    if (p.text) addLog("say", `<b>Tantie (${esc(p.code)})</b> : ${esc(p.text)}${bandeaux}`);
     queue.push(p);
   }
   if (reply.transfer) {
