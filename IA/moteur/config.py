@@ -114,6 +114,9 @@ class ParametresSelection:
     marge_mots_cles: int      # repli sans modèle : écart minimum avec la 2e fiche
     regle: bool = True        # False = pas de fichier de réglage : rien n'est proposé par le texte
     regle_le: str | None = None
+    # Seuil propre à la question du danger (U-01), plus bas que les autres : on préfère demander
+    # « Tu es en danger ? » à tort plutôt que rater un danger. Infini = pas de seuil propre.
+    seuil_danger: float = math.inf
 
 
 # Sans réglage : un seuil impossible à atteindre. Rien n'est proposé par le texte ;
@@ -137,6 +140,7 @@ def lire_parametres_selection(fichier: Path = FICHIER_CONFIG) -> ParametresSelec
             seuil_mots_cles=int(s["seuil_mots_cles"]),
             marge_mots_cles=int(s["marge_mots_cles"]),
             regle_le=str((contenu.get("reglage") or {}).get("date", "")) or None,
+            seuil_danger=float(s.get("seuil_danger", math.inf)),
         )
     except FileNotFoundError:
         log.warning("config_moteur.yaml absent : seuil non réglé, aucune fiche proposée par le texte")

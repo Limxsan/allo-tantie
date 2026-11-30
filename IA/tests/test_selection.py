@@ -59,6 +59,32 @@ def test_choisir_fiche(scores, attendu):
     assert choisir_fiche(scores, seuil=0.8, marge=0.05, gravite=GRAVITE) == attendu
 
 
+def test_seuil_du_danger_la_question_du_danger_meme_si_une_autre_fiche_est_devant():
+    scores = {"J-01": .95, "U-01": .88, "J-04": .5, "A-01": .4}
+    # Sans seuil propre : J-01 nettement devant.
+    assert choisir_fiche(scores, 0.8, 0.05, GRAVITE)[:2] == ("proposer", "J-01")
+    # Avec un seuil du danger à 0,87 : la question du danger d'abord, puis J-01 si elle répond non.
+    assert choisir_fiche(scores, 0.8, 0.05, GRAVITE, seuil_danger=0.87) == (
+        "proposer", "U-01", "J-01", "danger possible (seuil du danger)")
+
+
+def test_seuil_du_danger_meme_quand_tout_est_sous_le_seuil_des_fiches():
+    scores = {"J-01": .70, "U-01": .88, "J-04": .5, "A-01": .4}
+    assert choisir_fiche(scores, 0.95, 0.05, GRAVITE, seuil_danger=0.85) == (
+        "proposer", "U-01", None, "danger possible (seuil du danger)")
+
+
+def test_sous_le_seuil_du_danger_rien_ne_change():
+    scores = {"J-01": .95, "U-01": .80, "J-04": .5, "A-01": .4}
+    assert choisir_fiche(scores, 0.8, 0.05, GRAVITE, seuil_danger=0.85)[:2] == ("proposer", "J-01")
+
+
+def test_le_repli_par_mots_cles_n_utilise_pas_le_seuil_du_danger(base):
+    p = ParametresSelection("modele_plus_mots_cles", 0.8, 0.05, 0.03, 1, 1, seuil_danger=0.0)
+    r = Selecteur(base, p).selectionner("Il prend tout mon argent")
+    assert (r.mode, r.fiche_id) == (MODE_MOTS_CLES, "J-04")
+
+
 def test_a_score_egal_la_plus_grave_passe_devant():
     assert choisir_fiche({"J-04": .9, "J-01": .9}, seuil=0.8, marge=0.0, gravite=GRAVITE)[1] == "J-01"
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import os
 import threading
 import time
@@ -30,7 +31,7 @@ import numpy as np
 
 from .config import ParametresSelection
 from .donnees import RACINE, Base, Fiche
-from .texte import contient, normaliser
+from .texte import contient, normaliser, texte_pour_modele
 
 log = logging.getLogger("allo_tantie.moteur")
 
@@ -65,11 +66,14 @@ class ResultatSelection:
 
 
 def choisir_fiche(
-    scores: dict[str, float], seuil: float, marge: float, gravite: dict[str, int]
+    scores: dict[str, float], seuil: float, marge: float, gravite: dict[str, int],
+    seuil_danger: float = math.inf,
 ) -> tuple[str, str | None, str | None, str]:
     """La règle de décision, la même avec ou sans modèle.
 
     Renvoie (issue, fiche à proposer, fiche suivante, raison) :
+    0. Score de U-01 au-dessus de son propre seuil (seuil_danger, plus bas) : on pose d'abord la
+       question du danger, même si une autre fiche est devant. Mieux vaut demander à tort.
     1. Meilleur score sous le seuil : incertain.
     2. U-01 en tête ou presque (écart < marge) : on pose d'abord la question du danger ;
        si elle répond non, on propose la fiche que la même règle choisit parmi les autres
@@ -81,6 +85,11 @@ def choisir_fiche(
     """
     if not scores:
         return "incertain", None, None, "aucune fiche candidate"
+    if scores.get(ID_DANGER, -math.inf) >= seuil_danger:
+        autres = {i: s for i, s in scores.items() if i != ID_DANGER}
+        issue, suivante, _, _ = choisir_fiche(autres, seuil, marge, gravite)
+        suivante = suivante if issue == "proposer" else None
+        return "proposer", ID_DANGER, suivante, "danger possible (seuil du danger)"
     # À score égal, la fiche la plus grave passe devant.
     classement = sorted(scores, key=lambda i: (scores[i], gravite.get(i, 0)), reverse=True)
     premier = classement[0]
@@ -213,7 +222,7 @@ class Selecteur:
 
     def _embeddings_des_exemples(self, encodeur: Encodeur, revision: str) -> np.ndarray:
         """Calculés une fois, puis gardés sur disque (data/cache/). Recalculés si les exemples changent."""
-        textes = [PREFIXE + exemple for _, exemple in self._lignes]
+        textes = [PREFIXE + texte_pour_modele(exemple) for _, exemple in self._lignes]
         cle = hashlib.sha256("\n".join([revision, *textes]).encode("utf-8")).hexdigest()[:16]
         fichier = self._dossier_cache / f"exemples_{cle}.npy"
         if fichier.is_file():
@@ -254,7 +263,7 @@ class Selecteur:
         pret = self._pret
         if pret is not None:
             encodeur, matrice, rangs = pret
-            question = np.asarray(encodeur([PREFIXE + texte]), dtype=np.float32)[0]
+            question = np.asarray(encodeur([PREFIXE + texte_pour_modele(texte)]), dtype=np.float32)[0]
             cosinus = matrice @ question
             similarites = {i: float(cosinus[r].max()) for i, r in rangs.items() if len(r)}
         return {
@@ -268,11 +277,11 @@ class Selecteur:
         avec_modele = bool(mesures) and all(m.similarite is not None for m in mesures.values())
         if avec_modele:
             scores = {i: m.similarite + (p.bonus_mot_cle if m.mots_forts > 0 else 0.0) for i, m in mesures.items()}
-            seuil, marge, mode = p.seuil, p.marge, MODE_EMBEDDINGS
+            seuil, marge, seuil_danger, mode = p.seuil, p.marge, p.seuil_danger, MODE_EMBEDDINGS
         else:
             scores = {i: float(m.mots_forts) for i, m in mesures.items()}
-            seuil, marge, mode = p.seuil_mots_cles, p.marge_mots_cles, MODE_MOTS_CLES
-        issue, fiche, suivante, raison = choisir_fiche(scores, seuil, marge, self.gravite)
+            seuil, marge, seuil_danger, mode = p.seuil_mots_cles, p.marge_mots_cles, math.inf, MODE_MOTS_CLES
+        issue, fiche, suivante, raison = choisir_fiche(scores, seuil, marge, self.gravite, seuil_danger)
         score = scores[fiche] if fiche else max(scores.values(), default=0.0)
         return ResultatSelection(issue, fiche, suivante, round(score, 4), raison, mode,
                                  {i: round(s, 4) for i, s in scores.items()})

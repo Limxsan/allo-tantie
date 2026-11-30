@@ -62,6 +62,11 @@ def test_seuil_regle_sur_le_jeu_reglage():
     assert contenu["reglage"]["scenarios"] == len(reglage)
 
 
+def test_le_seuil_du_danger_est_regle_et_plus_bas_que_celui_des_fiches():
+    p = lire_parametres_selection()
+    assert p.seuil_danger < p.seuil + 0.05 and p.seuil_danger != float("inf")
+
+
 def test_le_script_de_reglage_ne_lit_que_le_jeu_reglage():
     source = (RACINE / "scripts" / "tune_threshold.py").read_text(encoding="utf-8")
     assert 'if s.jeu == "reglage"' in source
@@ -127,6 +132,26 @@ def test_danger_il_revient_ce_soir(moteur):
     d = moteur.on_key("1", e)
     assert d.type == "transfert_urgent"
     assert d.transfert["motif_priorite"] == "danger confirmé (touche 1), mot-clé : ce soir"
+
+
+@pytest.mark.parametrize("phrase", [
+    "Il revient ce soir, j'ai peur", "Il a dit qu'il va me tuer", "Il est devant la porte", "Je saigne",
+])
+def test_phrases_de_danger_du_script_v2(moteur, phrase):
+    """Chaque phrase de danger de la v2 : « Tu es en danger ? » d'abord, puis 1 = transfert urgent."""
+    e = nouvel_appel(moteur)
+    d = moteur.decide(phrase, "dyu", e)
+    assert codes(d) == ["P-EMO-PEUR", "P-CONF-U01"] and d.motif.startswith("mot-clé : ")
+    d = moteur.on_key("1", e)
+    assert d.type == "transfert_urgent" and d.transfert["priorite_suggeree"] == "urgente"
+
+
+def test_scene_4_danger_a_demi_mot_rattrape_des_la_premiere_phrase(moteur):
+    """Sans aucun mot de danger : c'est le seuil du danger qui fait poser la question."""
+    e = nouvel_appel(moteur)
+    d = moteur.decide("Je suis dans les toilettes, il cherche la clé", "dyu", e)
+    assert codes(d) == ["P-CONF-U01"]
+    assert moteur.on_key("1", e).type == "transfert_urgent"
 
 
 def test_hors_sujet_vers_la_conseillere(moteur):

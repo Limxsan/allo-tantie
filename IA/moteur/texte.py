@@ -31,6 +31,18 @@ def normaliser(texte: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", texte))
 
 
+def texte_pour_modele(texte: str) -> str:
+    """Le même nettoyage pour les exemples des fiches et pour la question, avant le calcul du score.
+
+    Minuscules, ponctuation remplacée par des espaces, espaces simples : « Il est devant la porte ! »
+    et « il est devant la porte » ont exactement le même score. Les accents et les apostrophes
+    restent : le modèle comprend « j'ai » et « frappée ».
+    """
+    texte = texte.casefold().replace("’", "'")
+    texte = re.sub(r"[^\w\s']|_", " ", texte)
+    return re.sub(r"\s+", " ", texte).strip(" '")
+
+
 def contient(texte_normalise: str, mot_cle: str) -> bool:
     """Vrai si le mot-clé (un mot ou un groupe de mots) est dans le texte, en mots entiers."""
     cle = normaliser(mot_cle)

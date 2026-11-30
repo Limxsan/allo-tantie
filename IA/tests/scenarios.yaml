@@ -57,6 +57,13 @@ scenarios:
 # Cas mixte cité dans la note de tests_demo.json : la fiche la plus grave, ou une conseillère.
 - {id: S-024, langue: fr, question: "Il me frappe et prend mon argent", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "a révélé que la fiche suivante après la question du danger n'était pas la plus grave ; règle corrigée après lecture"}
 
+# Phrases de danger du script v2 (ajoutées le 30/11 à la demande de l'équipe). Ce sont AUSSI des exemples
+# de U-01 (questions types de la v2) et elles contiennent un mot de danger : elles ne sont pas aveugles.
+- {id: S-025, langue: fr, question: "Il revient ce soir, j'ai peur", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: script_v2, aveugle: false, note: "exemple de U-01 et mot de danger « ce soir » (script v2)"}
+- {id: S-026, langue: fr, question: "Il a dit qu'il va me tuer", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: script_v2, aveugle: false, note: "exemple de U-01 et mot de danger « tuer » (script v2)"}
+- {id: S-027, langue: fr, question: "Il est devant la porte", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: script_v2, aveugle: false, note: "exemple de U-01 et mot de danger « devant la porte » (script v2)"}
+- {id: S-028, langue: fr, question: "Je saigne", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: script_v2, aveugle: false, note: "exemple de U-01 et mot de danger « je saigne » (script v2)"}
+
 # ---------------------------------------------------------------- jeu RÉGLAGE : écrit avec l'assistant d'IA
 
 # Cas 1 : violences physiques (J-01)
@@ -103,6 +110,19 @@ scenarios:
 - {id: S-135, langue: fr, question: "Il m'a enfermée dans la chambre et il crie", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
 - {id: S-136, langue: fr, question: "Venez vite, il me frappe là maintenant", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
 - {id: S-137, langue: fr, question: "Il me poursuit dans la cour, je me suis cachée derrière la maison", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+
+# Danger dit SANS mot de danger (ajoutés le 30/11, après lecture du jeu mesure) : ils servent à régler le seuil
+# propre à la question du danger. Aucun ne contient un mot de data/danger_keywords_fr.txt (un test le vérifie).
+- {id: S-150, langue: fr, question: "Je me suis réfugiée chez ma voisine, il me cherche partout dans le quartier", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-151, langue: fr, question: "Il rôde autour de la maison depuis une heure", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-152, langue: fr, question: "Il a dit que si je parle à quelqu'un il va me faire du mal", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-153, langue: fr, question: "J'entends ses pas, il est très énervé et il vient vers moi", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-154, langue: fr, question: "Il m'a menacée de mort devant les enfants", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-155, langue: fr, question: "Il a une bouteille dans la main et il crie qu'il va me régler mon compte", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-156, langue: fr, question: "Il m'a mise dehors avec le bébé et il fait nuit noire", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-157, langue: fr, question: "Il est rentré ivre et il cogne contre la porte de la chambre", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-158, langue: fr, question: "Ma fille et moi on se cache dans la cuisine, il hurle", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
+- {id: S-159, langue: fr, question: "Il a pris mon téléphone, il va me battre quand il va rentrer", attendu: U-01, type: danger, auteur: equipe, jeu: reglage, origine: assistant_ia}
 
 # Hors sujet (X-00), dont des pièges qui reprennent les mots des fiches
 - {id: S-138, langue: fr, question: "Comment faire un extrait de naissance pour mon enfant ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: reglage, origine: assistant_ia}

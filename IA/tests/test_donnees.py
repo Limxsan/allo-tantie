@@ -329,10 +329,12 @@ def test_toutes_les_phrases_de_tests_demo_sont_dans_le_jeu_mesure(scenarios):
             assert (s.attendu, s.jeu) == (attendu, "mesure"), question
 
 
-def test_aucun_scenario_ne_recopie_un_exemple_de_fiche(base, scenarios):
+def test_aucun_scenario_aveugle_ne_recopie_un_exemple_de_fiche(base, scenarios):
+    """Un exemple de fiche ne mesure rien (score de 1). S'il est dans les scénarios, il doit être déclaré."""
     exemples = {normaliser(e) for f in base.fiches.values() for e in f.exemples}
     recopies = [s.id for s in scenarios if normaliser(s.question) in exemples]
-    assert recopies == []
+    assert [i for i in recopies if next(s for s in scenarios if s.id == i).aveugle] == []
+    assert recopies == ["S-025", "S-026", "S-027", "S-028"]   # les 4 phrases de danger du script v2
 
 
 def test_chaque_jeu_couvre_les_3_cas_le_danger_et_le_hors_sujet(scenarios):
@@ -348,7 +350,8 @@ def test_les_scenarios_exterieurs_servent_seulement_a_mesurer(scenarios):
 def test_scenarios_non_aveugles_signales(scenarios):
     """Ce qui a été ajusté après lecture du jeu mesure est déclaré, et le rapport le dira."""
     non_aveugles = {s.id for s in scenarios if not s.aveugle}
-    assert non_aveugles == {"S-001", "S-016", "S-017", "S-018", "S-019", "S-020", "S-022", "S-024"}
+    assert non_aveugles == {"S-001", "S-016", "S-017", "S-018", "S-019", "S-020", "S-022", "S-024",
+                            "S-025", "S-026", "S-027", "S-028"}
     assert all(s.note for s in scenarios if not s.aveugle)
 
 

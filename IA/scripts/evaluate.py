@@ -121,6 +121,10 @@ def mesures(resultats: list[Resultat]) -> dict[str, str]:
         "Réponses inventées (cible 0)": f"{sum(len(r.inventes) for r in resultats)} sur {sum(r.sons for r in resultats)} sons joués",
         "Hors sujet bien routé vers une conseillère": pourcentage(sum(r.verdict == "bon" for r in hors_sujet), len(hors_sujet)),
         "Mauvaise fiche proposée": f"{sum(r.verdict == 'mauvaise_fiche' for r in resultats)}",
+        "Fausses alertes : « Tu es en danger ? » pour une question non dangereuse": (
+            f"{sum(r.premier == ID_DANGER for r in resultats if r.scenario.attendu != ID_DANGER)}"
+            f" sur {sum(r.scenario.attendu != ID_DANGER for r in resultats)}"
+        ),
         "Transferts au format invalide": f"{sum(r.transferts_invalides for r in resultats)}",
         "Temps de réponse médian / max (CPU)": (
             f"{statistics.median(durees):.0f} ms / {max(durees):.0f} ms" if durees else "—"
@@ -158,8 +162,8 @@ def rapport(jeu: str, resultats: list[Resultat], repli: list[Resultat], moteur: 
         f"- Jeu **{jeu}** : {len(resultats)} scénarios ({nb['equipe']} écrits par l'équipe, {nb['externe']} par des personnes extérieures).",
         f"- Sélection : **{moteur.selecteur.mode}**"
         + (f", modèle `{' '.join(revision.read_text(encoding='utf-8').split())}`" if revision.is_file() else "") + ".",
-        f"- Réglage : version `{p.version}`, seuil {p.seuil}, marge {p.marge}, bonus mot-clé {p.bonus_mot_cle} ;"
-        f" réglé le {p.regle_le} sur le jeu **reglage** uniquement.",
+        f"- Réglage : version `{p.version}`, seuil {p.seuil}, marge {p.marge}, bonus mot-clé {p.bonus_mot_cle},"
+        f" seuil du danger {p.seuil_danger} ; réglé le {p.regle_le} sur le jeu **reglage** uniquement.",
         "- Mode demo (fiches de démonstration non relues lues avec la mention).",
         f"- Machine : {platform.processor() or platform.machine()}, Python {platform.python_version()}, CPU seulement.",
         "",
@@ -227,6 +231,9 @@ def rapport(jeu: str, resultats: list[Resultat], repli: list[Resultat], moteur: 
         "- Le 30/11 (script v2) : un mot de danger fait poser la question du danger au lieu d'un transfert immédiat ; "
         "les questions types de la v2 ont été ajoutées aux exemples des fiches, et la liste des mots de danger a été "
         "complétée avec les mots cités par la v2 et la liste provisoire d'Ariel. Ces ajouts sont postérieurs au jeu mesure.",
+        "- Le 30/11 : la question est nettoyée (ponctuation, majuscules, espaces) avant le calcul du score, et la question "
+        "du danger a son propre seuil, réglé sur le jeu reglage (le plus haut qui ne rate aucun danger de ce jeu). "
+        "Les 4 phrases de danger du script v2 (S-025 à S-028) sont aussi des exemples de U-01 : elles ne sont pas aveugles.",
         "- Le seuil, la marge et le bonus ont été réglés sur le jeu reglage seulement (49 scénarios rédigés avec "
         "l'assistant d'IA de l'équipe). Le jeu mesure n'a jamais servi au réglage.",
         f"- Le jeu mesure compte {nb['externe']} scénario(s) écrit(s) par des personnes extérieures : tant qu'il n'y en a "

@@ -33,6 +33,16 @@ def test_un_exemple_de_fiche_retrouve_sa_fiche(selecteur_reel):
     assert max(mesures, key=lambda i: mesures[i].similarite) == "J-01"
 
 
+def test_meme_score_avec_ou_sans_ponctuation_majuscules_espaces(selecteur_reel):
+    """Whisper ajoute souvent un point final : il ne doit plus changer la décision."""
+    variantes = ["Il est en train de casser la porte", "Il est en train de casser la porte.",
+                 "IL EST EN TRAIN DE CASSER LA PORTE !", "il est en train de casser   la porte ?"]
+    mesures = [selecteur_reel.mesurer(v) for v in variantes]
+    for m in mesures[1:]:
+        for fiche, mesure in m.items():
+            assert mesure.similarite == pytest.approx(mesures[0][fiche].similarite, abs=1e-6), fiche
+
+
 def test_temps_de_reponse_sur_cpu(selecteur_reel):
     selecteur_reel.selectionner("pour chauffer le modèle")
     debut = time.perf_counter()

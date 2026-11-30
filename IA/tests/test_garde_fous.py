@@ -14,7 +14,7 @@ import pytest
 from moteur import config, journal
 from moteur.donnees import RACINE, ErreurDonnees, charger_scenarios
 from moteur.garde_fous import detecter_danger
-from moteur.texte import contient, mots_cles_presents, normaliser
+from moteur.texte import contient, mots_cles_presents, normaliser, texte_pour_modele
 
 FAUX_NUMERO = "+225 00 00 00 00 00"
 
@@ -24,6 +24,18 @@ FAUX_NUMERO = "+225 00 00 00 00 00"
 def test_normaliser_minuscules_sans_accents_ni_ponctuation():
     assert normaliser("J'ai PEUR, il m'a frappée !") == "j ai peur il m a frappee"
     assert normaliser("Aidez-moi… ma sœur") == "aidez moi ma soeur"
+
+
+@pytest.mark.parametrize("variante", [
+    "Il est en train de casser la porte.", "IL EST EN TRAIN DE CASSER LA PORTE !",
+    "  il est en train de casser   la porte ?", "Il est en train de casser la porte…",
+])
+def test_texte_pour_modele_ignore_ponctuation_majuscules_et_espaces(variante):
+    assert texte_pour_modele(variante) == "il est en train de casser la porte"
+
+
+def test_texte_pour_modele_garde_accents_et_apostrophes():
+    assert texte_pour_modele("J’ai 15 ans, on m'a mariée !") == "j'ai 15 ans on m'a mariée"
 
 
 def test_normaliser_garde_les_lettres_du_dioula():
@@ -92,6 +104,14 @@ def test_aucun_faux_danger_sur_les_scenarios_de_reglage(base):
     reglage = [s for s in charger_scenarios(fiches=base.fiches) if s.jeu == "reglage" and s.attendu != "U-01"]
     faux = [(s.id, detecter_danger(s.question, base.danger_fr)) for s in reglage]
     assert [f for f in faux if f[1]] == []
+
+
+def test_les_dangers_indirects_du_reglage_n_ont_aucun_mot_de_danger(base):
+    """S-150 à S-159 servent à régler le seuil de la question du danger : le modèle seul doit les attraper."""
+    indirects = [s for s in charger_scenarios(fiches=base.fiches) if "S-150" <= s.id <= "S-159"]
+    assert len(indirects) == 10
+    assert [(s.id, detecter_danger(s.question, base.danger_fr)) for s in indirects
+            if detecter_danger(s.question, base.danger_fr)] == []
 
 
 def test_le_danger_marche_sans_le_modele():
