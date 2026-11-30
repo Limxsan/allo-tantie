@@ -7,7 +7,7 @@ chaque son produit. Puis on vérifie qu'aucune bibliothèque de génération n'e
 import random
 import re
 
-from server.engine.donnees import RACINE, charger_scenarios
+from moteur.donnees import RACINE, charger_scenarios
 
 from .aides import DEMO, PRODUCTION, SelecteurFactice, moteur_demo, proposer
 
@@ -58,9 +58,9 @@ def test_aucune_generation_en_mode_production():
 
 
 def test_avec_le_vrai_selecteur_par_mots_cles():
-    from server.engine.config import ParametresSelection
-    from server.engine.moteur import Moteur
-    from server.engine.selection import Selecteur
+    from moteur.config import ParametresSelection
+    from moteur.moteur import Moteur
+    from moteur.selection import Selecteur
 
     base = moteur_demo().base
     moteur = Moteur(environ=DEMO, afficher=False,
@@ -70,12 +70,12 @@ def test_avec_le_vrai_selecteur_par_mots_cles():
 
 def test_le_moteur_n_utilise_aucune_bibliotheque_de_generation():
     interdits = re.compile(r"\b(openai|anthropic|langchain|llama|ollama|generate\(|pipeline\(|text-generation)\b")
-    for fichier in (RACINE / "server" / "engine").glob("*.py"):
+    for fichier in (RACINE / "moteur").glob("*.py"):
         assert not interdits.search(fichier.read_text(encoding="utf-8")), fichier.name
 
 
 def test_le_moteur_ne_fabrique_aucune_phrase():
     """Le sous-titre vient toujours des données : aucune concaténation de texte pour l'appelante."""
-    source = (RACINE / "server" / "engine" / "moteur.py").read_text(encoding="utf-8")
+    source = (RACINE / "moteur" / "moteur.py").read_text(encoding="utf-8")
     assert "sous_titre_fr=f.texte_fr" in source and "sous_titre_fr=p.texte_fr" in source
     assert source.count("sous_titre_fr=") == 2

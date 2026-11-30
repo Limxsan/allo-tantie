@@ -180,7 +180,7 @@ class Selecteur:
         if encodeur is not None:
             self._installer(encodeur, "encodeur-fourni")
         elif charger_modele:
-            dossier = dossier_modele or RACINE / "models" / "multilingual-e5-small"
+            dossier = dossier_modele or RACINE.parent / "models" / "multilingual-e5-small"
             if en_arriere_plan:
                 self._fil = threading.Thread(target=self._charger, args=(dossier,), daemon=True,
                                              name="chargement-modele")

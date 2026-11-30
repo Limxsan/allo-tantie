@@ -3,7 +3,7 @@
 Le moteur ne génère jamais de texte : il choisit une fiche relue ou une phrase
 enregistrée, et passe la main à une conseillère en cas de danger ou de doute.
 
-Utilisation par le serveur : voir server/engine/moteur.py.
+Utilisation par le serveur : voir moteur/moteur.py.
 """
 
 from .modeles import Decision, Element, EtatAppel

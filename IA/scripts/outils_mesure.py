@@ -21,8 +21,8 @@ RACINE = Path(__file__).resolve().parent.parent
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from server.engine.donnees import Scenario  # noqa: E402
-from server.engine.selection import ID_DANGER, ResultatSelection  # noqa: E402
+from moteur.donnees import Scenario  # noqa: E402
+from moteur.selection import ID_DANGER, ResultatSelection  # noqa: E402
 
 ID_INCERTAIN = "X-00"
 POIDS = {"bon": 1, "prudent": 0, "danger_manque": -1, "mauvaise_fiche": -2}

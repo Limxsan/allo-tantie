@@ -33,11 +33,11 @@ RACINE = Path(__file__).resolve().parent.parent
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from server.engine import config  # noqa: E402
-from server.engine.donnees import charger_base  # noqa: E402
-from server.engine.modeles import Decision, EtatAppel  # noqa: E402
-from server.engine.moteur import Moteur  # noqa: E402
-from server.engine.selection import ID_DANGER, Selecteur  # noqa: E402
+from moteur import config  # noqa: E402
+from moteur.donnees import charger_base  # noqa: E402
+from moteur.modeles import Decision, EtatAppel  # noqa: E402
+from moteur.moteur import Moteur  # noqa: E402
+from moteur.selection import ID_DANGER, Selecteur  # noqa: E402
 
 MAX_TOURS = 15
 LARGEUR = 92
@@ -214,7 +214,7 @@ def main() -> int:
     parser.add_argument("--sans-modele", action="store_true", help="sélection par mots-clés seulement")
     args = parser.parse_args()
 
-    config.charger_env(RACINE)
+    config.charger_env()
     environ = dict(os.environ)
     if args.forcer_demo:
         environ[config.VARIABLE_MODE] = "demo"

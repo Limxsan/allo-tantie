@@ -29,10 +29,10 @@ import numpy as np
 import yaml
 
 from outils_mesure import POIDS, RACINE, juger, obtenu
-from server.engine.config import FICHIER_CONFIG, ParametresSelection, lire_dossier_modele
-from server.engine.donnees import charger_base, charger_scenarios
-from server.engine.garde_fous import detecter_danger
-from server.engine.selection import Mesure, Selecteur
+from moteur.config import FICHIER_CONFIG, ParametresSelection, lire_dossier_modele
+from moteur.donnees import charger_base, charger_scenarios
+from moteur.garde_fous import detecter_danger
+from moteur.selection import Mesure, Selecteur
 
 SEUILS = [round(float(x), 3) for x in np.arange(0.70, 0.96, 0.005)]
 MARGES = [0.0, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10]
@@ -174,7 +174,7 @@ def main() -> None:
             "date": maintenant.strftime("%Y-%m-%d %H:%M"),
             "jeu": "reglage",
             "scenarios": len(scenarios),
-            "modele": (RACINE / "models" / "multilingual-e5-small" / "REVISION.txt").read_text(encoding="utf-8").split()
+            "modele": (RACINE.parent / "models" / "multilingual-e5-small" / "REVISION.txt").read_text(encoding="utf-8").split()
             if selecteur.pret else None,
             "comparaison": {v: b.en_dict() for v, b in resultats.items()},
         },

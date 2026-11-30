@@ -23,9 +23,9 @@ RACINE = Path(__file__).resolve().parent.parent
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from server.engine import config  # noqa: E402
-from server.engine.audio import DOSSIER_AUDIO, chemin_audio  # noqa: E402
-from server.engine.donnees import Base, charger_base  # noqa: E402
+from moteur import config  # noqa: E402
+from moteur.audio import DOSSIER_AUDIO, chemin_audio  # noqa: E402
+from moteur.donnees import Base, charger_base  # noqa: E402
 
 AUTRES_FORMATS = (".ogg", ".opus", ".wav", ".m4a", ".aac", ".amr", ".3gp", ".MP3")
 
@@ -109,7 +109,7 @@ def rapport(base: Base, racine: Path = RACINE, environ=None) -> str:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    config.charger_env(RACINE)
+    config.charger_env()
     print(rapport(charger_base()))
 
 

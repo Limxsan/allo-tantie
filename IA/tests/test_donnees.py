@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from scripts.import_fiches import MOTS_CLES_AJOUTES, lire_phrases_script
-from server.engine.donnees import (
+from moteur.donnees import (
     CHAMPS_FICHE,
     CODES_PHRASES,
     RACINE,

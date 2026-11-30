@@ -10,9 +10,9 @@ import uuid
 
 import pytest
 
-from server.engine import transfert as module_transfert
-from server.engine.modeles import EtatAppel
-from server.engine.transfert import CLES_TRANSFERT, MOTIF_MINEURE, construire_transfert, valider_transfert
+from moteur import transfert as module_transfert
+from moteur.modeles import EtatAppel
+from moteur.transfert import CLES_TRANSFERT, MOTIF_MINEURE, construire_transfert, valider_transfert
 
 from .aides import moteur_demo, proposer
 

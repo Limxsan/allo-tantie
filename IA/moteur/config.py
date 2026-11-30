@@ -18,7 +18,7 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-from .donnees import RACINE
+from .donnees import RACINE, RACINE_DEPOT
 
 log = logging.getLogger("allo_tantie.moteur")
 
@@ -29,12 +29,12 @@ MODES = ("demo", "production")
 MODE_PAR_DEFAUT = "production"   # choix sûr : sans réglage, une fiche non relue n'est jamais lue
 DELAI_PAR_DEFAUT_S = 8.0
 FICHIER_CONFIG = RACINE / "data" / "config_moteur.yaml"
-DOSSIER_MODELE_PAR_DEFAUT = RACINE / "models" / "multilingual-e5-small"
+DOSSIER_MODELE_PAR_DEFAUT = RACINE.parent / "models" / "multilingual-e5-small"
 
 
-def charger_env(racine: Path = RACINE) -> None:
-    """Lit le fichier .env s'il existe. Une variable déjà définie n'est pas écrasée."""
-    load_dotenv(racine / ".env", override=False)
+def charger_env(dossier: Path = RACINE_DEPOT) -> None:
+    """Lit le fichier .env (un seul, à la racine du dépôt) s'il existe. Une variable déjà définie n'est pas écrasée."""
+    load_dotenv(dossier / ".env", override=False)
 
 
 def _valeur(environ: Mapping[str, str] | None, nom: str) -> str | None:

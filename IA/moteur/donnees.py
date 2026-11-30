@@ -19,7 +19,8 @@ from pathlib import Path
 
 import yaml
 
-RACINE = Path(__file__).resolve().parents[2]
+RACINE = Path(__file__).resolve().parents[1]   # le dossier IA/
+RACINE_DEPOT = RACINE.parent                    # la racine du dépôt : .env, models/, app-web/
 DOSSIER_DATA = RACINE / "data"
 FICHIER_SCENARIOS = RACINE / "tests" / "scenarios.yaml"
 

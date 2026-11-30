@@ -8,12 +8,12 @@ import shutil
 
 import pytest
 
-from server.engine.audio import trouver_audio
-from server.engine.config import ParametresSelection
-from server.engine.donnees import RACINE
-from server.engine.moteur import Moteur
-from server.engine.selection import Selecteur
-from server.engine.transfert import MOTIF_MINEURE
+from moteur.audio import trouver_audio
+from moteur.config import ParametresSelection
+from moteur.donnees import RACINE
+from moteur.moteur import Moteur
+from moteur.selection import Selecteur
+from moteur.transfert import MOTIF_MINEURE
 
 from .aides import PRODUCTION, SelecteurFactice, codes, moteur_demo, proposer
 

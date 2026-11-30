@@ -11,10 +11,10 @@ import sys
 
 import pytest
 
-from server.engine import config, journal
-from server.engine.donnees import RACINE, ErreurDonnees, charger_scenarios
-from server.engine.garde_fous import detecter_danger, detecter_mineure
-from server.engine.texte import contient, mots_cles_presents, normaliser
+from moteur import config, journal
+from moteur.donnees import RACINE, ErreurDonnees, charger_scenarios
+from moteur.garde_fous import detecter_danger, detecter_mineure
+from moteur.texte import contient, mots_cles_presents, normaliser
 
 FAUX_NUMERO = "+225 00 00 00 00 00"
 
@@ -97,8 +97,8 @@ def test_aucun_faux_danger_sur_les_scenarios_de_reglage(base):
 def test_le_danger_marche_sans_le_modele():
     """Le garde-fou de danger n'importe ni torch ni sentence-transformers."""
     code = (
-        "import sys; from server.engine.donnees import charger_base; "
-        "from server.engine.garde_fous import detecter_danger; "
+        "import sys; from moteur.donnees import charger_base; "
+        "from moteur.garde_fous import detecter_danger; "
         "b = charger_base(); assert detecter_danger('il revient ce soir', b.danger_fr) == 'ce soir'; "
         "assert 'torch' not in sys.modules and 'sentence_transformers' not in sys.modules"
     )
@@ -227,7 +227,7 @@ def test_le_message_d_une_erreur_de_donnees_reste_lisible(journaux):
 def test_le_moteur_n_ecrit_jamais_de_f_string_dans_les_journaux():
     """Une f-string colle le contenu dans le message lui-même : le filtre ne pourrait pas le masquer."""
     fautes = []
-    for fichier in (RACINE / "server" / "engine").glob("*.py"):
+    for fichier in (RACINE / "moteur").glob("*.py"):
         for i, ligne in enumerate(fichier.read_text(encoding="utf-8").splitlines(), start=1):
             if re.search(r"\blog\.\w+\(\s*f[\"']", ligne):
                 fautes.append(f"{fichier.name}:{i}")

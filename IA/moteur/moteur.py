@@ -53,7 +53,7 @@ class Moteur:
     ):
         """environ : pour les tests (sinon les variables d'environnement et le fichier .env)."""
         if environ is None:
-            config.charger_env(racine)
+            config.charger_env()
         self.racine = racine
         self.mode = config.lire_mode(environ)
         self.delai_s = config.lire_delai(environ)

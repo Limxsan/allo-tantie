@@ -8,11 +8,11 @@ import time
 
 import pytest
 
-from server.engine.config import ParametresSelection
-from server.engine.donnees import RACINE
-from server.engine.selection import MODE_EMBEDDINGS, Selecteur
+from moteur.config import ParametresSelection
+from moteur.donnees import RACINE
+from moteur.selection import MODE_EMBEDDINGS, Selecteur
 
-DOSSIER = RACINE / "models" / "multilingual-e5-small"
+DOSSIER = RACINE.parent / "models" / "multilingual-e5-small"
 pytestmark = pytest.mark.skipif(not (DOSSIER / "config.json").is_file(),
                                 reason="modèle absent : lancer scripts/telecharger_modele.py")
 P = ParametresSelection("modele_plus_mots_cles", 0.85, 0.01, 0.02, 1, 1)

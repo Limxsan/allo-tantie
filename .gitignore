@@ -1,0 +1,16 @@
+# Racine du dépôt (IA/ et app-web/ ont aussi leur .gitignore)
+# Secrets : un seul fichier .env, à la racine, jamais dans git ni dans l'image Docker
+.env
+.env.*
+!.env.example
+# Modèles d'IA (e5, Whisper) : plusieurs centaines de Mo, copiés dans l'image Docker
+models/
+# Environnements et caches Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Image Docker exportée pour le portable de démo
+*.tar
+# Documents de travail internes (noms de l'équipe)
+Allo_Tantie_Fiche_Projet_Complete.pdf

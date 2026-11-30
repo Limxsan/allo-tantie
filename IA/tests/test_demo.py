@@ -10,13 +10,13 @@ import shutil
 import pytest
 import yaml
 
-from server.engine.config import FICHIER_CONFIG, lire_parametres_selection
-from server.engine.donnees import RACINE, CODES_PHRASES, charger_scenarios
-from server.engine.moteur import Moteur
+from moteur.config import FICHIER_CONFIG, lire_parametres_selection
+from moteur.donnees import RACINE, CODES_PHRASES, charger_scenarios
+from moteur.moteur import Moteur
 
 from .aides import codes
 
-DOSSIER_MODELE = RACINE / "models" / "multilingual-e5-small"
+DOSSIER_MODELE = RACINE.parent / "models" / "multilingual-e5-small"
 pytestmark = pytest.mark.skipif(not (DOSSIER_MODELE / "config.json").is_file(),
                                 reason="modèle absent : lancer scripts/telecharger_modele.py")
 

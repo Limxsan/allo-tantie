@@ -28,11 +28,11 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from outils_mesure import ID_INCERTAIN, RACINE, juger
-from server.engine.config import lire_parametres_selection
-from server.engine.donnees import Scenario, charger_scenarios
-from server.engine.moteur import Moteur
-from server.engine.selection import ID_DANGER, Selecteur
-from server.engine.transfert import valider_transfert
+from moteur.config import lire_parametres_selection
+from moteur.donnees import Scenario, charger_scenarios
+from moteur.moteur import Moteur
+from moteur.selection import ID_DANGER, Selecteur
+from moteur.transfert import valider_transfert
 
 CAS = ("J-01", "J-04", "A-01")
 DOSSIER_RAPPORTS = RACINE / "rapports"
@@ -143,7 +143,7 @@ def obtenu_lisible(r: Resultat) -> str:
 def rapport(jeu: str, resultats: list[Resultat], repli: list[Resultat], moteur: Moteur) -> str:
     p = moteur.selecteur.parametres
     maintenant = dt.datetime.now().astimezone()
-    revision = RACINE / "models" / "multilingual-e5-small" / "REVISION.txt"
+    revision = RACINE.parent / "models" / "multilingual-e5-small" / "REVISION.txt"
     nb = Counter(r.scenario.auteur for r in resultats)
     non_aveugles = [r for r in resultats if not r.scenario.aveugle]
     lignes = [

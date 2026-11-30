@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from server.engine.moteur import Moteur
-from server.engine.selection import ResultatSelection
+from moteur.moteur import Moteur
+from moteur.selection import ResultatSelection
 
 DEMO = {"ALLO_TANTIE_MODE": "demo"}
 PRODUCTION = {"ALLO_TANTIE_MODE": "production"}

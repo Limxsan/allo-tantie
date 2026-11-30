@@ -6,10 +6,10 @@ Avec le vrai modèle, sans le modèle (repli par mots-clés), et en mode product
 import pytest
 
 from scripts.repetition_demo import SCENES, Scene, jouer_scene, repeter
-from server.engine.config import ParametresSelection, lire_parametres_selection
-from server.engine.donnees import RACINE
-from server.engine.moteur import Moteur
-from server.engine.selection import Selecteur
+from moteur.config import ParametresSelection, lire_parametres_selection
+from moteur.donnees import RACINE
+from moteur.moteur import Moteur
+from moteur.selection import Selecteur
 
 from .aides import DEMO, PRODUCTION, moteur_demo, proposer
 
@@ -71,7 +71,7 @@ def test_si_tantie_ne_comprend_pas_elle_prend_le_menu_a_touches():
     assert texte.index("Tape 1 si ton mari te frappe") < texte.index("[Femme] tape 1")
 
 
-DOSSIER_MODELE = RACINE / "models" / "multilingual-e5-small"
+DOSSIER_MODELE = RACINE.parent / "models" / "multilingual-e5-small"
 
 
 @pytest.mark.skipif(not (DOSSIER_MODELE / "config.json").is_file(),

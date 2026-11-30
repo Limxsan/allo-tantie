@@ -11,11 +11,11 @@ import zlib
 import numpy as np
 import pytest
 
-from server.engine import selection
-from server.engine.config import ParametresSelection
-from server.engine.moteur import Moteur
-from server.engine.selection import MODE_EMBEDDINGS, MODE_MOTS_CLES, Mesure, Selecteur, choisir_fiche, mots_forts
-from server.engine.texte import normaliser
+from moteur import selection
+from moteur.config import ParametresSelection
+from moteur.moteur import Moteur
+from moteur.selection import MODE_EMBEDDINGS, MODE_MOTS_CLES, Mesure, Selecteur, choisir_fiche, mots_forts
+from moteur.texte import normaliser
 
 GRAVITE = {"U-01": 4, "J-01": 3, "A-01": 2, "J-04": 1}
 P = ParametresSelection("modele_plus_mots_cles", seuil=0.8, marge=0.05, bonus_mot_cle=0.03,

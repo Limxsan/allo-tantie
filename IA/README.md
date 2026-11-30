@@ -30,8 +30,8 @@ Ajouter un audio : déposer `audio/<code>_dioula.mp3` (ex. `audio/J-01_dioula.mp
 ### Brancher le moteur dans le serveur (rôle 1)
 
 ```python
-from server.engine import Moteur
-from server.engine.journal import installer_filtre
+from moteur import Moteur
+from moteur.journal import installer_filtre
 
 moteur = Moteur()            # au démarrage : affiche le mode en grand, charge le modèle en arrière-plan
 installer_filtre()           # après la configuration des journaux (uvicorn compris)

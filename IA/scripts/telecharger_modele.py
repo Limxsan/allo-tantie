@@ -13,7 +13,7 @@ from huggingface_hub import HfApi, snapshot_download
 
 RACINE = Path(__file__).resolve().parent.parent
 NOM_MODELE = "intfloat/multilingual-e5-small"
-DOSSIER = RACINE / "models" / "multilingual-e5-small"
+DOSSIER = RACINE.parent / "models" / "multilingual-e5-small"
 
 
 def main() -> None:

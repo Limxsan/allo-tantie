@@ -4,8 +4,8 @@ import shutil
 
 from scripts import check_audios
 from scripts.outils_mesure import juger, obtenu
-from server.engine.donnees import RACINE, Scenario
-from server.engine.selection import ResultatSelection
+from moteur.donnees import RACINE, Scenario
+from moteur.selection import ResultatSelection
 
 
 def scenario(attendu, aussi=()):

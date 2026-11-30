@@ -1,5 +1,5 @@
 # Fiche Allô Tantie, créée par scripts/import_fiches.py depuis fiches_demo.json.
-# Schéma vérifié par server/engine/donnees.py : un champ manquant bloque le démarrage.
+# Schéma vérifié par moteur/donnees.py : un champ manquant bloque le démarrage.
 # relu_par: null = fiche de démonstration non relue (refusée en mode production).
 id: J-04
 id_fiche_projet: J-08

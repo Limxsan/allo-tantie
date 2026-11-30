@@ -1,4 +1,4 @@
-"""Réglages communs des tests : la racine du dépôt est importable (server.engine, scripts)."""
+"""Réglages communs des tests : la racine du dépôt est importable (moteur, scripts)."""
 
 import sys
 from pathlib import Path
@@ -9,7 +9,7 @@ RACINE = Path(__file__).resolve().parent.parent
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from server.engine.donnees import Base, charger_base  # noqa: E402
+from moteur.donnees import Base, charger_base  # noqa: E402
 
 
 @pytest.fixture(scope="session")
