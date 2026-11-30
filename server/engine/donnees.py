@@ -167,6 +167,7 @@ class Base:
     phrases: dict[str, Phrase]
     danger_fr: tuple[str, ...]
     danger_dioula: tuple[str, ...]
+    mots_vagues: tuple[str, ...] = ()   # mots-clés qui ne comptent pas comme indice (data/mots_vagues.txt)
 
 
 @dataclass(frozen=True)
@@ -376,6 +377,7 @@ def charger_base(dossier_data: Path = DOSSIER_DATA) -> Base:
     phrases = charger_phrases(dossier_data / "phrases.yaml")
     danger_fr = charger_mots_cles(dossier_data / "danger_keywords_fr.txt")
     danger_dioula = charger_mots_cles(dossier_data / "danger_keywords_dioula.txt")
+    mots_vagues = charger_mots_cles(dossier_data / "mots_vagues.txt")
 
     erreurs = []
     for id_fiche in FICHES_OBLIGATOIRES:
@@ -395,7 +397,8 @@ def charger_base(dossier_data: Path = DOSSIER_DATA) -> Base:
                 erreurs.append(f"{p.code} : la touche {touche} mène à une cible inconnue : {cible}")
     if erreurs:
         raise ErreurDonnees("\n".join(erreurs))
-    return Base(fiches=fiches, phrases=phrases, danger_fr=danger_fr, danger_dioula=danger_dioula)
+    return Base(fiches=fiches, phrases=phrases, danger_fr=danger_fr, danger_dioula=danger_dioula,
+                mots_vagues=mots_vagues)
 
 
 # ---------------------------------------------------------------- scénarios de test

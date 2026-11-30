@@ -58,9 +58,33 @@ class Moteur:
         self.mode = config.lire_mode(environ)
         self.delai_s = config.lire_delai(environ)
         self.base: Base = charger_base(racine / "data")
-        self.selecteur = selecteur or Selecteur(self.base, config.lire_parametres_selection())
+        # Le modèle se charge en arrière-plan : en attendant, mots-clés et touches.
+        self.selecteur = selecteur or Selecteur(
+            self.base, config.lire_parametres_selection(), dossier_modele=config.lire_dossier_modele(environ),
+            charger_modele=True, annoncer=afficher,
+        )
         if afficher:
             config.afficher_banniere(environ)
+            print(self.etat_au_demarrage(), flush=True)
+
+    def etat_au_demarrage(self) -> str:
+        """Quelques lignes pour l'écran du serveur : ce qui est chargé, et ce qui manque."""
+        fiches = self.base.fiches.values()
+        non_relues = sum(1 for f in fiches if not f.relue)
+        lignes = [
+            f"Fiches : {len(self.base.fiches)}, dont {non_relues} non relues · phrases : {len(self.base.phrases)}"
+            f" · mots de danger : {len(self.base.danger_fr)} en français, {len(self.base.danger_dioula)} en dioula",
+        ]
+        if getattr(self.selecteur, "pret", False):
+            lignes.append("Sélection : modèle d'embeddings prêt.")
+        else:
+            lignes.append("Sélection : modèle en cours de chargement ; en attendant, mots-clés et touches.")
+        parametres = getattr(self.selecteur, "parametres", None)
+        if parametres is not None and parametres.regle:
+            lignes.append(f"Seuil : réglé le {parametres.regle_le or '?'} sur le jeu reglage (version {parametres.version}).")
+        else:
+            lignes.append("SEUIL NON RÉGLÉ : aucune fiche proposée par le texte (lancer scripts/tune_threshold.py).")
+        return "\n".join(lignes)
 
     # ------------------------------------------------------------ ce que le serveur appelle
 

@@ -113,6 +113,7 @@ class ParametresSelection:
     seuil_mots_cles: int      # repli sans modèle : nombre minimum de mots-clés forts
     marge_mots_cles: int      # repli sans modèle : écart minimum avec la 2e fiche
     regle: bool = True        # False = pas de fichier de réglage : rien n'est proposé par le texte
+    regle_le: str | None = None
 
 
 # Sans réglage : un seuil impossible à atteindre. Rien n'est proposé par le texte ;
@@ -135,6 +136,7 @@ def lire_parametres_selection(fichier: Path = FICHIER_CONFIG) -> ParametresSelec
             bonus_mot_cle=float(s["bonus_mot_cle"]),
             seuil_mots_cles=int(s["seuil_mots_cles"]),
             marge_mots_cles=int(s["marge_mots_cles"]),
+            regle_le=str((contenu.get("reglage") or {}).get("date", "")) or None,
         )
     except FileNotFoundError:
         log.warning("config_moteur.yaml absent : seuil non réglé, aucune fiche proposée par le texte")

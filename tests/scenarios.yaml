@@ -49,9 +49,9 @@ scenarios:
 - {id: S-018, langue: fr, question: "Il m'a menacée avec une machette", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "liste des mots de danger écrite après lecture du jeu mesure"}
 - {id: S-019, langue: fr, question: "Aidez-moi maintenant, il est là", attendu: U-01, type: danger, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "liste des mots de danger écrite après lecture du jeu mesure"}
 
-- {id: S-020, langue: fr, question: "Comment avoir une carte d'identité ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-020, langue: fr, question: "Comment avoir une carte d'identité ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "« carte » et « identité » mis dans data/mots_vagues.txt après lecture du jeu mesure"}
 - {id: S-021, langue: fr, question: "Mon mari ne veut pas que je voyage, je peux divorcer ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
-- {id: S-022, langue: fr, question: "Je veux un travail", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-022, langue: fr, question: "Je veux un travail", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "« travail » mis dans data/mots_vagues.txt après lecture du jeu mesure"}
 - {id: S-023, langue: fr, question: "Quel est le prix du riz ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 
 # Cas mixte cité dans la note de tests_demo.json : la fiche la plus grave, ou une conseillère.

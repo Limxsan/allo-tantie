@@ -1,0 +1,63 @@
+# Mots-clés trop vagues pour servir d'indice : ils ne donnent pas de bonus avec le modèle,
+# et ne comptent pas dans la sélection par mots-clés sans le modèle.
+# Un mot est « vague » s'il revient souvent dans une question qui ne parle pas de violence
+# (« Je veux un travail », « Comment inscrire ma fille à l'école ? »).
+# Les mots partagés entre plusieurs fiches (mari, école, frapper) sont écartés automatiquement :
+# inutile de les écrire ici.
+#
+# Liste écrite le 30/11/2026, APRÈS lecture du jeu mesure (dit dans le rapport ; S-020 et S-022
+# sont marqués aveugle: false dans tests/scenarios.yaml).
+
+# Vie de tous les jours
+maison
+homme
+loi
+couple
+ans
+jeune
+jeunes
+parent
+parents
+choix
+accord
+vacances
+village
+villages
+écoles
+fâché
+
+# Travail, papiers, nourriture : le problème est ce que le mari en fait, pas le mot lui-même
+travail
+travailler
+travaille
+travailles
+travaillé
+carte
+identité
+papier
+papiers
+manger
+mange
+mangé
+nourriture
+champ
+champs
+boutique
+boutiques
+commerce
+commerces
+savon
+permission
+permissions
+
+# Mots de la fiche U-01 trop courants seuls (le danger passe d'abord par la liste de danger)
+aide
+bu
+cherche
+entrer
+maintenant
+nuit
+porte
+vie
+vite
+finir

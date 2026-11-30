@@ -27,7 +27,8 @@ MASQUE_NUMERO = "[numéro masqué]"
 _NUMERO = re.compile(r"\+?\d(?:[\s.\-]?\d){5,}")
 _JETON_SUR = re.compile(
     r"^(?:[A-Z]-\d{2}|P-[A-Z0-9]+(?:-[A-Z0-9]+)*|S-\d{3}"
-    r"|demo|production|fr|dioula|embeddings|mots_cles|urgente|normale)$"
+    r"|demo|production|fr|dioula|embeddings|mots_cles|urgente|normale"
+    r"|[A-Z][A-Za-z]*(?:Error|Exception|Exit))$"   # nom d'une exception, sans son message
 )
 
 

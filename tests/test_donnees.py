@@ -303,7 +303,7 @@ def test_les_scenarios_exterieurs_servent_seulement_a_mesurer(scenarios):
 def test_scenarios_non_aveugles_signales(scenarios):
     """Ce qui a été ajusté après lecture du jeu mesure est déclaré, et le rapport le dira."""
     non_aveugles = {s.id for s in scenarios if not s.aveugle}
-    assert non_aveugles == {"S-001", "S-016", "S-017", "S-018", "S-019"}
+    assert non_aveugles == {"S-001", "S-016", "S-017", "S-018", "S-019", "S-020", "S-022"}
     assert all(s.note for s in scenarios if not s.aveugle)
 
 
