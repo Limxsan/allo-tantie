@@ -95,7 +95,7 @@ def test_dioula_audio_de_maman_quand_il_existe_sinon_version_francaise():
     assert p["code"] == "P-CONF-J01" and p["url"] == "/audio/dyu/P-CONF-J01.mp3"   # enregistré par maman
     r = key(cid, "1")
     assert codes(r) == ["P-EMO-NEUTRE", "J-01"]
-    assert r["play"][0]["url"] == "/audio/dyu/P-EMO-NEUTRE.mp3"
+    assert r["play"][0]["url"] == "/audio/fr/P-EMO-NEUTRE.wav"   # pas encore enregistré en dioula
     j01 = r["play"][1]
     assert j01["url"] == "/audio/fr/J-01.wav"                   # pas encore en dioula : le français est joué
     assert "audio dioula à venir" in j01["bandeaux"] and j01["text"]   # et c'est dit à l'écran

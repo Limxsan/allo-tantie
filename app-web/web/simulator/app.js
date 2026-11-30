@@ -54,6 +54,34 @@ function startTimer() {
   }, 500);
 }
 
+// --- Sons -----------------------------------------------------------------------------------
+// iPhone (Safari) : un son ne peut démarrer que pendant un geste de la femme. On « débloque » le
+// lecteur au moment où elle décroche, avec un silence très court ; ensuite Tantie peut parler.
+const SILENCE = "data:audio/wav;base64,UklGRpwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YXgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=";
+function debloquerSon() {
+  try { player.src = SILENCE; const p = player.play(); if (p) p.catch(() => {}); } catch (e) { /* sans son */ }
+}
+
+// Chaque son est chargé par la page (fetch), puis lu depuis la mémoire : sur iPhone, le lecteur
+// audio refuse sinon le certificat local du test en https (que la page, elle, a accepté).
+let lecture = 0;          // change à chaque coupure : un son encore en chargement ne démarre plus
+let sonEnMemoire = null;
+async function charger(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`son ${res.status}`);
+  const blob = await res.blob();
+  if (sonEnMemoire) URL.revokeObjectURL(sonEnMemoire);
+  sonEnMemoire = URL.createObjectURL(blob);
+  return sonEnMemoire;
+}
+function jouer(url, siEchec) {
+  const ceTour = lecture;
+  charger(url)
+    .then((src) => { if (ceTour !== lecture) return; player.src = src; return player.play(); })
+    .catch(() => { if (ceTour === lecture) siEchec(); });
+}
+function couperSon() { lecture++; player.pause(); queue = []; }
+
 function playNext() {
   const item = queue.shift();
   if (!item) {
@@ -64,13 +92,12 @@ function playNext() {
   }
   setScreen("Tantie parle…", item.code);
   if (!item.url) { playNext(); return; }
-  player.src = item.url;
-  player.play().catch(() => playNext());
+  jouer(item.url, playNext);
 }
-player.addEventListener("ended", playNext);
+player.addEventListener("ended", () => { if (!player.src.startsWith("data:")) playNext(); });
 
 function handle(reply) {
-  player.pause(); queue = []; stopSilence();  // une nouvelle action coupe ce qui était en cours
+  couperSon(); stopSilence();  // une nouvelle action coupe ce qui était en cours
   for (const ev of reply.events) {
     let cls = "ev";
     if (/DÉMONSTRATION|pas encore enregistré|introuvable|à venir|PRÉVU/.test(ev)) cls = "ev demo";
@@ -103,6 +130,7 @@ async function api(path, body) {
 
 $("answer").addEventListener("click", async () => {
   if (callId) return;
+  debloquerSon();   // tout de suite, pendant son geste (iPhone) : sinon Tantie resterait muette
   $("log").innerHTML = "";
   addLog("ev", "La femme a bipé. Tantie la rappelle depuis un numéro neutre. Elle décroche.");
   setScreen("Appel entrant…", "");
@@ -112,7 +140,7 @@ $("answer").addEventListener("click", async () => {
 });
 
 $("hangup").addEventListener("click", async () => {
-  player.pause(); queue = []; stopSilence();
+  couperSon(); stopSilence();
   if (callId) { await api(`/call/${callId}/hangup`).catch(() => {}); addLog("ev", "La femme a raccroché. Données de l'appel effacées."); }
   callId = null; clearInterval(timerHandle); setScreen("Appel terminé", "Bouton vert pour un nouvel appel");
   updateMic();
@@ -123,7 +151,7 @@ let micAppuye = false;   // le bouton « Parler » est tenu enfoncé
 async function startRecording() {
   if ($("mic").disabled || recorder) return;
   micAppuye = true;
-  player.pause(); queue = []; stopSilence();
+  couperSon(); stopSilence();
   if (!navigator.mediaDevices) {   // adresse IP en http : le navigateur interdit le micro
     addLog("ev alert", `Micro impossible sur ${location.host} : ouvrir le simulateur à l'adresse localhost:${location.port || 80}/simulator/ sur cet ordinateur (le navigateur refuse le micro sur une adresse IP sans https)`);
     return;
@@ -160,10 +188,12 @@ async function sendRecording() {
   recorder = null; chunks = [];
   if (!callId) return;
   addLog("ev", "Message vocal envoyé (traité puis supprimé)");
-  // Tantie fait patienter pendant la recherche
-  player.src = `/audio/${callLang}/P-ATTENTE.wav`;
-  player.onerror = () => { player.onerror = null; player.src = "/audio/fr/P-ATTENTE.wav"; player.play().catch(() => {}); };
-  player.play().catch(() => {});
+  // Tantie fait patienter pendant la recherche (dans sa langue, sinon en français)
+  couperSon();
+  // Même règle que les autres audios : .mp3 avant .wav, dans sa langue, puis en français.
+  const essais = [`${callLang}/P-ATTENTE.mp3`, `${callLang}/P-ATTENTE.wav`, "fr/P-ATTENTE.mp3", "fr/P-ATTENTE.wav"];
+  const essayer = (i) => { if (i < essais.length) jouer(`/audio/${essais[i]}`, () => essayer(i + 1)); };
+  essayer(0);
   setScreen("Tantie cherche…", "");
   const form = new FormData();
   form.append("audio", blob, "question.webm");
@@ -198,7 +228,7 @@ $("ask").addEventListener("submit", async (e) => {
   const text = $("question").value.trim();
   if (!callId || !text) return;
   $("question").value = "";
-  player.pause(); queue = []; stopSilence();
+  couperSon(); stopSilence();
   try { handle(await api(`/call/${callId}/text`, { text })); }
   catch (err) { addLog("ev alert", esc(err.message)); }
 });
