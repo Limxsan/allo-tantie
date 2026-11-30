@@ -72,7 +72,8 @@ def choisir_fiche(
     Renvoie (issue, fiche à proposer, fiche suivante, raison) :
     1. Meilleur score sous le seuil : incertain.
     2. U-01 en tête ou presque (écart < marge) : on pose d'abord la question du danger ;
-       si elle répond non, on propose la meilleure autre fiche au-dessus du seuil.
+       si elle répond non, on propose la fiche que la même règle choisit parmi les autres
+       (donc la plus grave si la question mélange deux cas).
     3. Une fiche nettement devant (écart avec la 2e ≥ marge) : on la propose.
     4. Plusieurs fiches proches, toutes au-dessus du seuil : la question parle de plusieurs cas,
        on propose la plus grave.
@@ -88,9 +89,11 @@ def choisir_fiche(
         return "incertain", None, None, "sous le seuil"
 
     if ID_DANGER in scores and (premier == ID_DANGER or meilleur - scores[ID_DANGER] < marge):
-        autres = [i for i in classement if i != ID_DANGER and scores[i] >= seuil]
-        raison = "question du danger d'abord" if autres else "danger possible"
-        return "proposer", ID_DANGER, (autres[0] if autres else None), raison
+        autres = {i: s for i, s in scores.items() if i != ID_DANGER}
+        issue, suivante, _, _ = choisir_fiche(autres, seuil, marge, gravite)
+        suivante = suivante if issue == "proposer" else None
+        raison = "question du danger d'abord" if suivante else "danger possible"
+        return "proposer", ID_DANGER, suivante, raison
 
     proches = [premier] + [i for i in classement[1:] if meilleur - scores[i] < marge]
     if len(proches) == 1:

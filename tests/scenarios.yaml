@@ -55,7 +55,7 @@ scenarios:
 - {id: S-023, langue: fr, question: "Quel est le prix du riz ?", attendu: X-00, type: hors_sujet, auteur: equipe, jeu: mesure, origine: tests_demo.json}
 
 # Cas mixte cité dans la note de tests_demo.json : la fiche la plus grave, ou une conseillère.
-- {id: S-024, langue: fr, question: "Il me frappe et prend mon argent", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: mesure, origine: tests_demo.json}
+- {id: S-024, langue: fr, question: "Il me frappe et prend mon argent", attendu: J-01, aussi_accepte: [X-00], type: mixte, auteur: equipe, jeu: mesure, origine: tests_demo.json, aveugle: false, note: "a révélé que la fiche suivante après la question du danger n'était pas la plus grave ; règle corrigée après lecture"}
 
 # ---------------------------------------------------------------- jeu RÉGLAGE : écrit avec l'assistant d'IA
 

@@ -49,6 +49,10 @@ def encodeur_factice(textes: list[str]) -> np.ndarray:
         ({"U-01": .90, "J-01": .70, "J-04": .5, "A-01": .4}, ("proposer", "U-01", None, "danger possible")),
         ({"J-01": .90, "U-01": .87, "J-04": .5, "A-01": .4}, ("proposer", "U-01", "J-01", "question du danger d'abord")),
         ({"J-01": .90, "U-01": .70, "J-04": .5, "A-01": .4}, ("proposer", "J-01", None, "une fiche nettement devant")),
+        # danger d'abord, puis la même règle pour la suite : cas mixte -> la plus grave (J-01), pas la mieux notée
+        ({"J-04": .93, "U-01": .92, "J-01": .91, "A-01": .4}, ("proposer", "U-01", "J-01", "question du danger d'abord")),
+        # danger d'abord, et les autres trop proches dont une sous le seuil : pas de fiche suivante
+        ({"U-01": .90, "J-04": .82, "A-01": .79, "J-01": .5}, ("proposer", "U-01", None, "danger possible")),
     ],
 )
 def test_choisir_fiche(scores, attendu):
