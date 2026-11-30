@@ -25,7 +25,9 @@ copy .env.example .env                                     # puis ALLO_TANTIE_MO
 | `.venv\Scripts\python scripts/tune_threshold.py` | règle le seuil sur le jeu reglage (à relancer si on ajoute des scénarios de réglage) |
 | `.venv\Scripts\python scripts/import_fiches.py` | crée les fiches YAML depuis `fiches_demo.json` (n'écrase rien sans `--force`) |
 
-Ajouter un audio : déposer `audio/<code>_dioula.mp3` (ex. `audio/J-01_dioula.mp3`). Aucun code à changer. S'il manque, le simulateur affiche le sous-titre et « audio à venir ».
+Ajouter un audio : le déposer dans `app-web/audio/<langue>/<CODE>.mp3` (ex. `app-web/audio/dyu/J-01.mp3`), ou ranger les fichiers nommés comme dans le script de maman (`J-01_dioula.mp3`) avec `scripts/ranger_audios.py <dossier>`. Aucun code à changer. S'il manque en dioula, le français est joué et le simulateur affiche « audio dioula à venir ».
+
+Lancer tout le projet (serveur, simulateur, Docker) : voir le `README.md` à la racine du dépôt.
 
 ### Brancher le moteur dans le serveur (rôle 1)
 
@@ -36,9 +38,9 @@ from moteur.journal import installer_filtre
 moteur = Moteur()            # au démarrage : affiche le mode en grand, charge le modèle en arrière-plan
 installer_filtre()           # après la configuration des journaux (uvicorn compris)
 
-etat = moteur.nouvel_appel("dioula")       # un par appel, gardé le temps de l'appel
+etat = moteur.nouvel_appel("dyu")       # un par appel, gardé le temps de l'appel
 d = moteur.accueil(etat)
-d = moteur.decide(texte, "dioula", etat)   # question transcrite ou tapée
+d = moteur.decide(texte, "dyu", etat)   # question transcrite ou tapée
 d = moteur.on_key("1", etat)               # touche 0-9 ou #
 d = moteur.on_timeout(etat)                # après d.delai_s secondes sans réponse
 ```

@@ -1,0 +1,23 @@
+# Allô Tantie en un seul service. Lancement : docker compose up -d   puis http://localhost:8000
+services:
+  allo-tantie:
+    build: .
+    image: allo-tantie:demo
+    # Le port 8000 est ouvert seulement sur cet ordinateur (127.0.0.1) : personne d'autre sur le
+    # wifi de la salle ne peut joindre le serveur. Le simulateur s'ouvre à http://localhost:8000.
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Secrets et réglages (ALLO_TANTIE_MODE=demo, jeton de la console...) : lus au lancement,
+    # jamais copiés dans l'image. Le fichier .env reste hors de git.
+    env_file: .env
+    # Les audios (la voix de maman, les audios français) : déposés sur l'ordinateur, vus tout de
+    # suite par le serveur, sans reconstruire l'image. Lecture seule pour le conteneur.
+    volumes:
+      - ./app-web/audio:/app/app-web/audio:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s   # le temps de charger les modèles
+    restart: unless-stopped

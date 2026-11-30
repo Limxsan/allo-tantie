@@ -1,0 +1,29 @@
+# Ce qui n'entre JAMAIS dans l'image Docker.
+
+# Secrets : le .env arrive au lancement (docker-compose, env_file), jamais dans l'image
+.env
+.env.*
+**/.env
+!.env.example
+
+# Environnements Python de l'ordinateur (l'image installe les siens)
+.venv
+**/.venv
+
+# Historique git, caches, fichiers d'éditeur
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+.vscode
+**/data/cache
+
+# Documents (PDF internes, avec les noms de l'équipe) et archives d'image exportées
+*.pdf
+**/*.pdf
+*.tar
+
+# Un seul modèle Whisper dans l'image : « small », retenu au chronométrage du 30/11
+# (base : 9,6 % d'erreurs de mots, contre 3,0 % pour small). Pour changer : modifier cette ligne et ALLO_WHISPER.
+models/whisper-base

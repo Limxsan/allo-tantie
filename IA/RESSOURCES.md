@@ -11,7 +11,7 @@ Pendant un appel, **aucune API d'IA externe n'est appelée** (ni Claude, ni GPT,
 |---|---|---|---|---|---|
 | `intfloat/multilingual-e5-small` | révision `614241f622f53c4eeff9890bdc4f31cfecc418b3` | Choisir la fiche la plus proche de la question (embeddings, sur CPU) | MIT | Fiche officielle du modèle sur Hugging Face (`license: mit`) | 29/11/2026 |
 
-Le modèle (environ 490 Mo) est téléchargé une fois avec `scripts/telecharger_modele.py`, puis chargé uniquement depuis `models/`, sans réseau.
+Les modèles sont téléchargés une fois avec `scripts/telecharger_modele.py` dans `models/` (racine du dépôt), puis chargés uniquement depuis ce dossier, sans réseau. L'image Docker les contient.
 
 ## Bibliothèques Python du moteur (rôle 2)
 
@@ -28,6 +28,25 @@ Versions exactes dans `requirements-moteur.txt`. Licences lues dans les métadon
 | python-dotenv | 1.2.4 | Lire le fichier `.env` | BSD-3-Clause |
 | tinytag | 2.3.2 | Lire la durée des audios (`check_audios.py`) | MIT |
 | pytest | 9.2.0 | Tests automatiques | MIT |
+
+## Intégration avec le serveur et Docker (ajouté le 30/11/2026)
+
+Versions exactes de tout l'environnement : `requirements-docker.txt` (pip freeze de `app-web/.venv`).
+Licences lues dans les métadonnées des paquets installés et sur la fiche officielle des modèles, le 30/11/2026.
+
+| Ressource | Version | Usage | Licence déclarée |
+|---|---|---|---|
+| `Systran/faster-whisper-small` | révision `536b0662742c` | Reconnaissance vocale du français, RETENU (3,0 % d'erreurs de mots, 3,5 s par question sur CPU) | MIT (fiche du modèle) |
+| `Systran/faster-whisper-base` | révision `ebe41f70d5b6` | Comparé au chronométrage, écarté (9,6 % d'erreurs, mots-clés déformés) ; pas dans l'image | MIT (fiche du modèle) |
+| faster-whisper, ctranslate2 | 1.2.1, 4.9.1 | Exécution de Whisper sur CPU | MIT |
+| PyAV (av) | 18.1.1 | Décodage de l'audio du navigateur (webm) | BSD-3-Clause ; bibliothèques FFmpeg embarquées : LGPL, À VÉRIFIER |
+| onnxruntime | 1.32.0 | Détection de la voix (VAD) dans faster-whisper | MIT |
+| FastAPI, Starlette, Uvicorn | 0.165.0, 1.10.0, 0.55.0 | Serveur | MIT, BSD-3-Clause, BSD-3-Clause |
+| pydantic, python-multipart | 2.14.4, 0.0.34 | Validation des requêtes, envoi de l'audio | MIT, Apache-2.0 |
+| cryptography, httpx | 50.0.2, 0.29.0 | Chiffrement du numéro (prévu), tests du serveur | Apache-2.0 OR BSD-3-Clause, BSD-3-Clause |
+| Image Docker `python:3.12-slim` | Python 3.12, Debian | Base de l'image | PSF (Python) ; paquets Debian sous leurs licences libres |
+| Docker Desktop | 29.4.3 | Construire et lancer l'image | Outil de l'équipe (conditions de Docker) |
+| Voix Windows « Microsoft Hortense » | Windows 11 | Questions parlées FICTIVES pour chronométrer Whisper, sur l'ordinateur seulement | Composant de Windows ; jamais distribuée, ni dans l'image ni dans le dépôt |
 
 ## Voix et contenus
 

@@ -13,7 +13,7 @@ from . import config
 
 log = logging.getLogger("allo.engine")
 
-WHISPER_SIZE = os.environ.get("ALLO_WHISPER", "base")   # "base" (défaut, choisi après chronométrage) ou "small"
+WHISPER_SIZE = os.environ.get("ALLO_WHISPER", "small")  # "small" (défaut, choisi après chronométrage) ou "base"
 
 _lock = threading.Lock()
 _whisper = None

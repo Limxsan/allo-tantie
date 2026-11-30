@@ -9,7 +9,7 @@ Les licences des modèles ont été vérifiées le 29 novembre 2026 sur leur pag
 
 | Ressource | Usage | Licence | Source | Remarque |
 | --- | --- | --- | --- | --- |
-| Whisper `small` et `base`, convertis par Systran (CTranslate2) | Reconnaissance vocale du français | MIT | https://huggingface.co/Systran/faster-whisper-small | Taille choisie après `check_setup.py` |
+| Whisper `small` et `base`, convertis par Systran (CTranslate2) | Reconnaissance vocale du français | MIT | https://huggingface.co/Systran/faster-whisper-small | **small retenu** au chronométrage du 30/11 (3,0 % d'erreurs de mots contre 9,6 % pour base ; 3,5 s par question sur CPU) ; seul modèle dans l'image Docker |
 | multilingual-e5-small (intfloat) | Sélection de la fiche (embeddings) | MIT | https://huggingface.co/intfloat/multilingual-e5-small | Préfixes `query:` / `passage:` obligatoires |
 | Meta MMS `mms-1b-all`, adaptateur `dyu` | Reconnaissance vocale du dioula (optionnel) | **CC-BY-NC 4.0 (non commercial)** | https://huggingface.co/facebook/mms-1b-all | Le baoulé (`bci`) n'est **pas** pris en charge par MMS, d'où le menu à touches |
 | Voix Piper `fr_FR-siwis-medium` | Pré-synthèse des fiches en audio français | CC-BY 4.0 (base SIWIS, université d'Édimbourg) | https://huggingface.co/rhasspy/piper-voices | Attribution à citer dans la fiche technique |
