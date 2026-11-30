@@ -5,7 +5,7 @@ const player = $("player");
 let callId = null, queue = [], startedAt = null, timerHandle = null;
 let callState = null, callLang = "fr", recorder = null, chunks = [], stream = null;
 let attend = null, delai = null, silence = null;   // ce que Tantie attend, et le délai avant de reposer la question
-const SANS_QUESTION = ["LANG", "ENDED"];   // avant le choix de la langue : touches seulement
+const SANS_QUESTION = ["VERIF", "LANG", "ENDED"];   // avant le choix de la langue : touches seulement
 
 function updateMic() {
   const on = Boolean(callId) && !SANS_QUESTION.includes(callState);
@@ -119,13 +119,24 @@ $("hangup").addEventListener("click", async () => {
 });
 
 // --- Micro : maintenir pour parler, relâcher pour envoyer -------------------------------
+let micAppuye = false;   // le bouton « Parler » est tenu enfoncé
 async function startRecording() {
   if ($("mic").disabled || recorder) return;
+  micAppuye = true;
   player.pause(); queue = []; stopSilence();
+  if (!navigator.mediaDevices) {   // adresse IP en http : le navigateur interdit le micro
+    addLog("ev alert", `Micro impossible sur ${location.host} : ouvrir le simulateur à l'adresse localhost:${location.port || 80}/simulator/ sur cet ordinateur (le navigateur refuse le micro sur une adresse IP sans https)`);
+    return;
+  }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
-    addLog("ev alert", "Micro refusé par le navigateur : autoriser le micro pour 127.0.0.1"); return;
+    addLog("ev alert", "Micro refusé par le navigateur : autoriser le micro pour cette page (icône à gauche de l'adresse)"); return;
+  }
+  if (!micAppuye) {   // relâché avant que le micro soit prêt (ex. fenêtre d'autorisation) : on n'enregistre pas
+    stream.getTracks().forEach((t) => t.stop());
+    addLog("ev", "Micro prêt : maintenez « Parler » enfoncé pendant que vous parlez, puis relâchez");
+    return;
   }
   chunks = [];
   recorder = new MediaRecorder(stream);
@@ -137,6 +148,7 @@ async function startRecording() {
 }
 
 function stopRecording() {
+  micAppuye = false;
   if (!recorder) return;
   recorder.stop();
   stream.getTracks().forEach((t) => t.stop());

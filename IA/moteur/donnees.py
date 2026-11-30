@@ -36,12 +36,13 @@ TOUCHES_DE_MENU = {"0", "1", "2", "3", "4", "5", "6", "7", "8"}
 FICHES_OBLIGATOIRES = ("U-01", "X-00")
 
 # Phrases du parcours, toutes nécessaires : les 18 du script de la locutrice (version 2, avec
-# P-LANG bilingue en tête ; P-VERIF retiré le 30/11), plus P-ATTENTE, jouée par le serveur.
+# P-LANG bilingue en tête), plus P-VERIF (rappel neutre, seulement avec ALLO_TANTIE_RAPPEL=1)
+# et P-ATTENTE, jouées par le serveur.
 CODES_PHRASES = (
     "P-LANG", "P-ACC-1", "P-ECO-1", "P-ECO-2", "P-EMO-PEUR", "P-EMO-NEUTRE",
     "P-CONF-J01", "P-CONF-J04", "P-CONF-A01", "P-AGE", "P-CONF-U01",
     "P-INC-1", "P-INC-2", "P-CONS", "P-TRF-1", "P-TRF-URG", "P-FIN-1", "P-SORTIE",
-    "P-ATTENTE",
+    "P-VERIF", "P-ATTENTE",
 )
 
 # Codes de langue : la norme ISO 639-3, comme le serveur et les dossiers d'audio (audio/dyu/...).
@@ -61,8 +62,7 @@ def code_langue(langue: str) -> str:
 MOTIF_ID_FICHE = re.compile(r"^[A-Z]-\d{2}$")
 MOTIF_CODE_PHRASE = re.compile(r"^P-[A-Z0-9]+(-[A-Z0-9]+)*$")
 MOTIF_ID_SCENARIO = re.compile(r"^S-\d{3}$")
-# commun : la partie dioula du menu de langue P-LANG (voix de maman), jouée avant le choix.
-MOTIF_CHEMIN_AUDIO = re.compile(r"^audio/(fr|dyu|bci|commun)/[A-Za-z0-9-]+\.(mp3|wav)$")
+MOTIF_CHEMIN_AUDIO = re.compile(r"^audio/(fr|dyu|bci)/[A-Za-z0-9-]+\.(mp3|wav)$")
 
 LANGUES_SCENARIO = {"fr", "dyu"}
 TYPES_SCENARIO = {"droits", "danger", "hors_sujet", "mixte", "mineure"}

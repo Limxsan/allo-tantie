@@ -1,19 +1,19 @@
 # Phrases du parcours d'Allô Tantie, reprises MOT POUR MOT de la version 2 du script de la locutrice
-# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-ATTENTE (serveur).
-# P-LANG (en tête) est bilingue : la partie française (audio/fr/P-LANG), puis la partie dioula
-# dite par maman (audio/commun/P-LANG.mp3).
+# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-VERIF et P-ATTENTE (serveur).
+# P-LANG (en tête) est bilingue : audio/fr/P-LANG (partie française), puis audio/dyu/P-LANG.mp3
+# (partie dioula, voix de maman). P-VERIF ne sert qu'avec ALLO_TANTIE_RAPPEL=1.
 # texte_fr : ce que la locutrice a reçu à dire (sert au moteur et au sous-titre).
 # sous_titre_dioula_fr : à remplir après l'enregistrement, avec ce qu'elle a VRAIMENT dit.
 # menu : les touches que la phrase annonce.
 phrases:
 - code: P-LANG
-  texte_fr: Pour parler en français, tape 2. Pour parler en dioula, tape 1.
+  texte_fr: Si vous parlez français, tapez 1. Si vous voulez parler en dioula, tapez 2.
   ton: bilingue, 1re phrase en voix française puis 2e en dioula par maman, voix neutre comme une pub
-  audio_dioula: audio/commun/P-LANG.mp3
+  audio_dioula: audio/dyu/P-LANG.mp3
   sous_titre_dioula_fr: null
   menu:
-    '1': dyu
-    '2': fr
+    '1': fr
+    '2': dyu
 - code: P-ACC-1
   texte_fr: Allô... bonjour ma fille. C'est Tantie. Ici personne ne te juge, hein. Je ne te demande pas ton nom. Si tu es en danger là maintenant, tape 9. Sinon, parle après le bip.
   ton: chaleureuse, souriante
@@ -122,6 +122,13 @@ phrases:
   audio_dioula: audio/dyu/P-SORTIE.mp3
   sous_titre_dioula_fr: null
   menu: {}
+- code: P-VERIF
+  texte_fr: Bonjour, ici le service client. Vous nous avez appelés tout à l'heure. Si c'est bien vous, tapez 1.
+  ton: voix normale, neutre, comme une pub
+  audio_dioula: audio/dyu/P-VERIF.mp3
+  sous_titre_dioula_fr: null
+  menu:
+    '1': oui
 - code: P-ATTENTE
   texte_fr: Je cherche pour vous, un petit instant.
   ton: null

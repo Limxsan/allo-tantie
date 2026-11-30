@@ -34,12 +34,22 @@ def preload() -> None:
     t0 = time.perf_counter()
     try:
         with _lock:
-            _load_whisper()
+            model = _load_whisper()
+            # Un premier passage sur 1 s de silence charge aussi le filtre de silence (VAD) :
+            # sans lui, la toute première question attendait environ 8 s de plus (mesuré : 14,5 s au lieu de 6 s).
+            import numpy as np
+            segments, _ = model.transcribe(np.zeros(16000, dtype=np.float32), language="fr", beam_size=1, vad_filter=True)
+            list(segments)
     except Exception as e:   # la démo continue au clavier et au champ texte
         _erreur = type(e).__name__
         log.warning("reconnaissance vocale indisponible (%s) : touches et champ texte seulement", type(e).__name__)
         return
     print(f"Reconnaissance vocale prête : whisper-{WHISPER_SIZE} chargé en {time.perf_counter() - t0:.1f} s.", flush=True)
+
+
+def disponible() -> bool:
+    """Whisper est chargé : une erreur de transcription vient alors de l'audio, pas du modèle."""
+    return _whisper is not None
 
 
 def etat() -> str:

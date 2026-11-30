@@ -23,7 +23,7 @@ Ordre de décision à chaque tour (script v2 et décisions du 30/11) :
 6. Pas compris : P-INC-1, puis le menu P-INC-2, puis X-00 et la conseillère.
 Le texte de la question n'est gardé nulle part après la décision.
 
-Phrases que le moteur ne joue pas lui-même : P-LANG au rappel (serveur),
+Phrases que le moteur ne joue pas lui-même : P-LANG au rappel, et P-VERIF avec ALLO_TANTIE_RAPPEL=1 (serveur),
 P-ECO-2 et P-ATTENTE (attente pendant la recherche).
 """
 

@@ -9,7 +9,7 @@ Une ligne par fichier : CODE  [ton]  « texte »
 
 PARTIE 1 : LES PETITS MORCEAUX (18 fichiers)
 --------------------------------------------
-P-LANG    [bilingue, 1re phrase en voix française puis 2e en dioula par maman, voix neutre comme une pub]  « Pour parler en français, tape 2. Pour parler en dioula, tape 1. »
+P-LANG    [bilingue, 1re phrase en voix française puis 2e en dioula par maman, voix neutre comme une pub]  « Si vous parlez français, tapez 1. Si vous voulez parler en dioula, tapez 2. »
 P-ACC-1   [chaleureuse, souriante]  « Allô... bonjour ma fille. C'est Tantie. Ici personne ne te juge, hein. Je ne te demande pas ton nom. Si tu es en danger là maintenant, tape 9. Sinon, parle après le bip. »
 P-ECO-1   [doux]  « Hmm... je t'écoute. »
 P-ECO-2   [doux]  « D'accord... attends un peu, je regarde. »

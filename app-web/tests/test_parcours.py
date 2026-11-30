@@ -45,11 +45,16 @@ def timeout(cid):
     return client.post(f"/call/{cid}/timeout").json()
 
 
-def en_ligne(langue="2"):
-    """Langue choisie (1 dioula, 2 français) : Tantie attend la question."""
+def en_ligne(langue="1"):
+    """Langue choisie (1 français, 2 dioula) : Tantie attend la question."""
     cid = start()["call_id"]
     key(cid, langue)
     return cid
+
+
+def visible(reply):
+    """Il se passe quelque chose : au moins un son ou un sous-titre."""
+    return any(p["url"] or p["text"] for p in reply["play"])
 
 
 # --- Début d'appel : le menu de langue, gardé par le serveur -------------------------------
@@ -57,50 +62,49 @@ def en_ligne(langue="2"):
 def test_health():
     r = client.get("/health").json()
     assert r["status"] == "ok" and r["mode"] == "demo"
-    assert r["fiches"] == 6 and r["messages"] == 19 and r["selection"] == "mots_cles"
+    assert r["fiches"] == 6 and r["messages"] == 20 and r["selection"] == "mots_cles"
 
 
 def test_rappel_commence_par_le_menu_de_langue_francais_puis_dioula_de_maman():
     r = start()
-    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG"
+    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG"   # P-VERIF absent
     francais, dioula = r["play"]
-    assert francais["url"] == "/audio/fr/P-LANG.wav"            # « Pour parler en français, tape 2 »
-    assert dioula["url"] == "/audio/commun/P-LANG.mp3"          # la vraie voix de maman, jamais remplacée
-    assert francais["text"] == "Pour parler en français, tape 2. Pour parler en dioula, tape 1."
+    assert francais["url"] == "/audio/fr/P-LANG.wav"            # « Si vous parlez français, tapez 1 »
+    assert dioula["url"] == "/audio/dyu/P-LANG.mp3"             # la vraie voix de maman, jouée après
+    assert francais["text"] == "Si vous parlez français, tapez 1. Si vous voulez parler en dioula, tapez 2."
     assert dioula["text"] == "" and francais["bandeaux"] == []  # un seul sous-titre pour les deux
     assert "tantie" not in francais["text"].lower() and "violence" not in francais["text"].lower()
     assert r["attend"] == "touche" and r["delai_s"] == 8     # le simulateur lance le délai de 8 s
 
 
-def test_touche_2_francais():
-    r = key(start()["call_id"], "2")
+def test_touche_1_francais():
+    r = key(start()["call_id"], "1")
     assert codes(r) == ["P-ACC-1"] and r["lang"] == "fr" and r["transfer"] is None and not r["ended"]
     assert r["play"][0]["url"] == "/audio/fr/P-ACC-1.wav" and r["play"][0]["bandeaux"] == []
 
 
-def test_touche_0_dans_le_menu_rejoue_le_menu_pas_la_conseillere():
-    r = key(start()["call_id"], "0")
-    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG" and r["transfer"] is None
-
-
-def test_touche_1_dioula_avec_l_audio_de_maman():
-    r = key(start()["call_id"], "1")
+def test_touche_2_dioula_avec_l_audio_de_maman():
+    r = key(start()["call_id"], "2")
     assert codes(r) == ["P-ACC-1"] and r["lang"] == "dyu"
     assert r["play"][0]["url"] == "/audio/dyu/P-ACC-1.mp3" and r["play"][0]["bandeaux"] == []
 
 
-def test_dioula_audio_manquant_sous_titre_sans_basculer_en_francais():
-    cid = en_ligne("1")
-    r = texte(cid, "Mon mari me frappe")
-    p = r["play"][0]
-    assert p["code"] == "P-CONF-J01" and p["url"] is None          # pas de dyu/P-CONF-J01 : pas de français
-    assert p["bandeaux"] == ["audio dioula à venir"] and p["text"]  # le sous-titre reste
+def test_dioula_audio_de_maman_quand_il_existe_sinon_version_francaise():
+    cid = en_ligne("2")
+    p = texte(cid, "Mon mari me frappe")["play"][0]
+    assert p["code"] == "P-CONF-J01" and p["url"] == "/audio/dyu/P-CONF-J01.mp3"   # enregistré par maman
+    r = key(cid, "1")
+    assert codes(r) == ["P-EMO-NEUTRE", "J-01"]
+    assert r["play"][0]["url"] == "/audio/dyu/P-EMO-NEUTRE.mp3"
+    j01 = r["play"][1]
+    assert j01["url"] == "/audio/fr/J-01.wav"                   # pas encore en dioula : le français est joué
+    assert "audio dioula à venir" in j01["bandeaux"] and j01["text"]   # et c'est dit à l'écran
 
 
-def test_touche_9_dans_le_menu_danger_en_dioula():
+def test_touche_9_dans_le_menu_danger_tout_de_suite():
     r = key(start()["call_id"], "9")
-    assert codes(r) == ["U-01", "P-TRF-URG"] and r["ended"] and r["lang"] == "dyu"
-    assert r["transfer"]["priorite_suggeree"] == "urgente" and r["transfer"]["langue"] == "dioula"
+    assert codes(r) == ["U-01", "P-TRF-URG"] and r["ended"] and r["lang"] == "fr"
+    assert r["transfer"]["priorite_suggeree"] == "urgente" and r["transfer"]["langue"] == "fr"
 
 
 def test_touche_diese_dans_le_menu_sortie_rapide():
@@ -108,25 +112,39 @@ def test_touche_diese_dans_le_menu_sortie_rapide():
     assert codes(r) == ["P-SORTIE"] and r["ended"] and r["transfer"] is None
 
 
-def test_autre_touche_rejoue_le_menu_de_langue():
+def test_autre_touche_rejoue_le_menu_deux_fois_puis_francais():
     cid = start()["call_id"]
-    for k in "0345678*":
+    for k in "05":
         r = key(cid, k)
-        assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG", k
-    assert key(cid, "2")["lang"] == "fr"   # le menu marche toujours après
+        assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG" and r["transfer"] is None, k
+    r = key(cid, "*")
+    assert codes(r) == ["P-ACC-1"] and r["lang"] == "fr"
 
 
-def test_pas_de_reponse_menu_rejoue_une_fois_puis_dioula_par_defaut():
+def test_pas_de_reponse_menu_rejoue_deux_fois_puis_francais_par_defaut():
     cid = start()["call_id"]
+    for _ in range(2):
+        r = timeout(cid)
+        assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG" and r["attend"] == "touche"
     r = timeout(cid)
-    assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG" and r["attend"] == "touche"
-    r = timeout(cid)
-    assert codes(r) == ["P-ACC-1"] and r["lang"] == "dyu"
-    assert "Pas de réponse : dioula par défaut" in r["events"]
+    assert codes(r) == ["P-ACC-1"] and r["lang"] == "fr"
+    assert "Pas de réponse : menu déjà rejoué 2 fois, français par défaut" in r["events"]
+
+
+def test_option_rappel_p_verif_desactivee_par_defaut_mais_gardee(monkeypatch):
+    from server import config
+    assert config.RAPPEL is False and codes(start())[0] == "P-LANG"
+    monkeypatch.setattr(config, "RAPPEL", True)       # ALLO_TANTIE_RAPPEL=1
+    r = start()
+    assert codes(r) == ["P-VERIF"] and r["state"] == "VERIF"
+    assert codes(key(r["call_id"], "1")) == ["P-LANG", "P-LANG"]      # c'est bien elle : le menu
+    r = start()
+    r2 = key(r["call_id"], "5")
+    assert codes(r2) == ["P-SORTIE"] and r2["ended"]                  # quelqu'un d'autre : fin neutre
 
 
 def test_la_langue_choisie_est_dans_le_resume_de_la_console():
-    for touche, langue, nom in (("2", "fr", "français"), ("1", "dioula", "dioula")):
+    for touche, langue, nom in (("1", "fr", "français"), ("2", "dioula", "dioula")):
         cid = en_ligne(touche)
         key(cid, "0")                    # conseillère
         t = key(cid, "1")["transfer"]    # accord pour le résumé
@@ -159,7 +177,7 @@ def test_mariage_force_l_age_est_demande_avant_la_fiche():
 
 
 def test_touche_9_transfert_urgent_sans_resume():
-    cid = en_ligne("1")
+    cid = en_ligne("2")
     r = key(cid, "9")
     assert codes(r) == ["U-01", "P-TRF-URG"] and r["ended"]
     assert r["transfer"]["priorite_suggeree"] == "urgente" and r["transfer"]["resume"] is None
@@ -283,9 +301,10 @@ def test_voix_en_dioula_menu_a_touches_sans_transcription(monkeypatch):
     def interdit(path, lang="fr"):
         raise AssertionError("pas de reconnaissance du dioula")
     monkeypatch.setattr(engine, "transcribe", interdit)
-    cid = en_ligne("1")
+    cid = en_ligne("2")
     r = client.post(f"/call/{cid}/audio", files={"audio": ("q.webm", b"faux-audio", "audio/webm")}).json()
-    assert codes(r) == ["P-INC-2"]
+    assert codes(r) == ["P-INC-2"] and visible(r)
+    assert r["play"][0]["url"] == "/audio/fr/P-INC-2.wav"   # pas encore en dioula : on entend le français
 
 
 def test_whisper_indisponible_menu_a_touches_et_audio_supprime(monkeypatch):
@@ -312,3 +331,48 @@ def test_audio_supprime_apres_traitement(monkeypatch):
     monkeypatch.setattr(engine, "transcribe", fake_transcribe)
     client.post(f"/call/{cid}/audio", files={"audio": ("q.webm", b"faux-audio", "audio/webm")})
     assert seen and not os.path.exists(seen[0])  # …et plus du tout après
+
+
+# --- Règle : à chaque tour, il se passe TOUJOURS quelque chose (son, sous-titre ou relance) --
+
+def test_voix_francaise_mon_mari_me_frappe_mene_a_j01(monkeypatch):
+    cid = en_ligne("1")                               # touche 1 = français
+    r = ask(monkeypatch, cid, "mon mari me frappe")
+    assert codes(r) == ["P-CONF-J01"] and r["play"][0]["url"] == "/audio/fr/P-CONF-J01.wav"
+    r = key(cid, "1")
+    assert codes(r) == ["P-EMO-NEUTRE", "J-01"] and r["play"][1]["url"] == "/audio/fr/J-01.wav"
+
+
+def test_voix_hors_sujet_donne_une_relance(monkeypatch):
+    r = ask(monkeypatch, en_ligne("1"), "comment on prépare la sauce graine")
+    assert codes(r) == ["P-INC-1"] and r["play"][0]["url"] == "/audio/fr/P-INC-1.wav"
+
+
+def test_audio_vide_donne_p_inc_1_sans_appeler_whisper(monkeypatch):
+    def interdit(path, lang="fr"):
+        raise AssertionError("un audio vide ne va pas à Whisper")
+    monkeypatch.setattr(engine, "transcribe", interdit)
+    cid = en_ligne("1")
+    r = client.post(f"/call/{cid}/audio", files={"audio": ("q.webm", b"", "audio/webm")}).json()
+    assert codes(r) == ["P-INC-1"] and visible(r) and "Message vocal vide reçu" in r["events"]
+
+
+def test_audio_illisible_avec_whisper_charge_donne_p_inc_1(monkeypatch):
+    def illisible(path, lang="fr"):
+        raise ValueError("webm coupé")
+    monkeypatch.setattr(engine, "transcribe", illisible)
+    monkeypatch.setattr(engine, "disponible", lambda: True)
+    r = client.post(f"/call/{en_ligne('1')}/audio", files={"audio": ("q.webm", b"x", "audio/webm")}).json()
+    assert codes(r) == ["P-INC-1"]           # « redis », pas le menu de panne
+
+
+def test_chaque_tour_montre_ou_fait_entendre_quelque_chose(monkeypatch):
+    """Français et dioula, voix et texte, touches et silences : jamais une réponse vide."""
+    for langue in ("1", "2"):
+        cid = start()["call_id"]
+        tours = [key(cid, "5"), timeout(cid), key(cid, langue)]
+        tours += [ask(monkeypatch, cid, "") if langue == "1" else texte(cid, "bonjour"),
+                  texte(cid, "comment on prépare la sauce graine"), timeout(cid),
+                  texte(cid, "Mon mari me frappe"), key(cid, "1"), key(cid, "7"), key(cid, "0")]
+        for i, r in enumerate(tours):
+            assert visible(r), (langue, i, r["events"])

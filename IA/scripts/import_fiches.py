@@ -100,7 +100,8 @@ MOTS_CLES_AJOUTES = {
 # Touches proposées par les phrases (le texte dit « Tape 1 pour oui, 2 pour non », etc.).
 MENU_OUI_NON = {"1": "oui", "2": "non"}
 MENUS_PHRASES = {
-    "P-LANG": {"1": "dyu", "2": "fr"},
+    "P-LANG": {"1": "fr", "2": "dyu"},
+    "P-VERIF": {"1": "oui"},
     "P-CONF-J01": MENU_OUI_NON,
     "P-CONF-J04": MENU_OUI_NON,
     "P-CONF-A01": MENU_OUI_NON,
@@ -110,13 +111,14 @@ MENUS_PHRASES = {
     "P-INC-2": {"1": "J-01", "2": "J-04", "3": "A-01", "0": "transfert"},
 }
 
-# Une phrase du serveur (rôle 1), qui n'est pas dans le script de maman : texte d'Ariel,
-# audio français seulement (joué pendant la recherche).
+# Phrases du serveur (rôle 1), qui ne sont pas dans le script de maman : audio français seulement.
+# P-VERIF : rappel neutre, retiré de la démo, joué seulement avec ALLO_TANTIE_RAPPEL=1.
+# P-ATTENTE : pendant la recherche.
 PHRASES_SERVEUR = [
+    {"code": "P-VERIF", "ton": "voix normale, neutre, comme une pub",
+     "texte_fr": "Bonjour, ici le service client. Vous nous avez appelés tout à l'heure. Si c'est bien vous, tapez 1."},
     {"code": "P-ATTENTE", "ton": None, "texte_fr": "Je cherche pour vous, un petit instant."},
 ]
-# P-LANG est bilingue : sa partie dioula (voix de maman) est rangée dans audio/commun/P-LANG.mp3.
-AUDIOS_COMMUNS = {"P-LANG"}
 
 ENTETE_FICHE = """\
 # Fiche Allô Tantie, créée par scripts/import_fiches.py (textes : script v2 ; mots-clés : fiches_demo.json).
@@ -126,9 +128,9 @@ ENTETE_FICHE = """\
 
 ENTETE_PHRASES = """\
 # Phrases du parcours d'Allô Tantie, reprises MOT POUR MOT de la version 2 du script de la locutrice
-# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-ATTENTE (serveur).
-# P-LANG (en tête) est bilingue : la partie française (audio/fr/P-LANG), puis la partie dioula
-# dite par maman (audio/commun/P-LANG.mp3).
+# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-VERIF et P-ATTENTE (serveur).
+# P-LANG (en tête) est bilingue : audio/fr/P-LANG (partie française), puis audio/dyu/P-LANG.mp3
+# (partie dioula, voix de maman). P-VERIF ne sert qu'avec ALLO_TANTIE_RAPPEL=1.
 # texte_fr : ce que la locutrice a reçu à dire (sert au moteur et au sous-titre).
 # sous_titre_dioula_fr : à remplir après l'enregistrement, avec ce qu'elle a VRAIMENT dit.
 # menu : les touches que la phrase annonce.
@@ -237,7 +239,7 @@ def main() -> None:
             "code": p["code"],
             "texte_fr": p["texte_fr"],
             "ton": p["ton"],
-            "audio_dioula": f"audio/{'commun' if p['code'] in AUDIOS_COMMUNS else 'dyu'}/{p['code']}.mp3",
+            "audio_dioula": f"audio/dyu/{p['code']}.mp3",
             "sous_titre_dioula_fr": None,
             "menu": MENUS_PHRASES.get(p["code"], {}),
         }

@@ -17,10 +17,10 @@ FICHES = MOTEUR.base.fiches
 def audio_dans(dossier: str, code: str) -> str | None:
     """URL de audio/<dossier>/<CODE>.mp3 (ou .wav) s'il existe, sans repli sur un autre dossier.
 
-    Sert au menu de langue P-LANG : la partie française (audio/fr/) puis la partie dioula,
-    dite par maman (audio/commun/P-LANG.mp3).
+    Sert au menu de langue P-LANG : la partie française (audio/fr/P-LANG), puis la partie dioula
+    dite par maman (audio/dyu/P-LANG.mp3), chacune dans son dossier.
     """
-    if dossier not in ("fr", "dyu", "commun") or not MOTIF_CODE_PHRASE.match(code):
+    if dossier not in ("fr", "dyu") or not MOTIF_CODE_PHRASE.match(code):
         return None   # impossible de sortir du dossier audio
     for extension in EXTENSIONS:
         if (config.AUDIO_DIR / dossier / f"{code}{extension}").is_file():

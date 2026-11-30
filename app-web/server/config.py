@@ -23,6 +23,9 @@ _load_dotenv(DEPOT / ".env")   # un seul .env pour tout le projet, à la racine 
 # Le mode (demo ou production) est lu par le moteur : variable ALLO_TANTIE_MODE, production par défaut.
 MODELS_DIR = DEPOT / "models"   # un seul dossier de modèles : e5 (moteur) et Whisper (voix)
 CONSOLE_TOKEN = os.environ.get("ALLO_CONSOLE_TOKEN", "")
+# Rappel neutre P-VERIF (« si c'est bien vous, tapez 1 ») avant le menu de langue : retiré de la
+# démo, gardé derrière cette option. 1 = activé ; tout autre valeur ou absente = désactivé.
+RAPPEL = os.environ.get("ALLO_TANTIE_RAPPEL", "0").strip() == "1"
 NUMBER_KEY = os.environ.get("ALLO_NUMBER_KEY", "")
 AUDIO_DIR = ROOT / "audio"
 WEB_DIR = ROOT / "web"

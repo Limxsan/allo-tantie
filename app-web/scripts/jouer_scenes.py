@@ -1,6 +1,6 @@
 """Joue les 5 scènes de la démo contre le serveur EN MARCHE, comme le simulateur du navigateur.
 
-Pour chaque scène : décrocher, choisir la langue au menu P-LANG (1 dioula, 2 français), écrire la
+Pour chaque scène : décrocher, choisir la langue au menu P-LANG (1 français, 2 dioula), écrire la
 question dans le champ texte, puis répondre aux questions de Tantie selon le rôle de la scène. En
 même temps, le script écoute la console de l'écoutante (flux /console/stream) et vérifie que chaque
 JSON de transfert y arrive bien, avec la bonne langue. Sert à répéter, et à vérifier le conteneur Docker.
@@ -103,7 +103,7 @@ def montrer(r: dict) -> None:
         print(f"           « {p['text'][:110]}{'…' if len(p['text']) > 110 else ''} »")
 
 
-TOUCHE_LANGUE = {"dyu": "1", "fr": "2"}       # menu P-LANG
+TOUCHE_LANGUE = {"fr": "1", "dyu": "2"}       # menu P-LANG
 LANGUE_CONSOLE = {"fr": "fr", "dyu": "dioula"}  # champ « langue » du JSON de transfert
 
 

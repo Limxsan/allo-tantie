@@ -110,9 +110,17 @@ def call_audio(call_id: str, audio: UploadFile = File(...)) -> dict:
     data = audio.file.read(MAX_AUDIO_BYTES + 1)
     if len(data) > MAX_AUDIO_BYTES:
         raise HTTPException(status_code=413, detail="message trop long")
+    if call.state in calls.AVANT_LE_CHOIX:
+        del data   # avant le choix de la langue : touches seulement
+        return calls.handle_text(call_id, "", source="voix")
     if call.lang != "fr":
         del data  # rien n'est traité ni gardé
         return calls.handle_menu(call_id, "Voix en dioula : reconnaissance pas encore branchée, menu à touches proposé")
+    if not data:   # micro relâché tout de suite, ou rien enregistré : on lui demande de redire (P-INC-1)
+        reply = calls.handle_text(call_id, "", source="voix")
+        if reply is not None:
+            reply["events"].insert(0, "Message vocal vide reçu")
+        return reply
     # Fichier temporaire du système (hors du projet), nom aléatoire, supprimé quoi qu'il arrive.
     fd, tmp_name = tempfile.mkstemp(prefix="allo-", suffix=".webm")
     t0 = time.perf_counter()
@@ -120,9 +128,11 @@ def call_audio(call_id: str, audio: UploadFile = File(...)) -> dict:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
         text = engine.transcribe(tmp_name, "fr")
-    except Exception as e:   # Whisper absent ou bloqué : la démo continue au clavier
+    except Exception as e:
         logging.getLogger("allo.engine").warning("transcription impossible (%s)", type(e).__name__)
-        return calls.handle_menu(call_id, "Reconnaissance vocale indisponible : menu à touches proposé")
+        if not engine.disponible():   # Whisper absent ou bloqué : la démo continue au clavier
+            return calls.handle_menu(call_id, "Reconnaissance vocale indisponible : menu à touches proposé")
+        text = ""   # Whisper marche, mais cet audio est illisible (trop court, coupé) : « redis » (P-INC-1)
     finally:
         os.unlink(tmp_name)  # l'audio n'est jamais conservé
         del data
