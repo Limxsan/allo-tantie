@@ -117,9 +117,9 @@ def test_aucun_fait_retire_par_la_version_2_ne_reste(base):
 
 
 def test_tutoiement_dans_les_textes_de_la_locutrice(base):
-    """La v2 tutoie (« ma fille ») ; seules P-VERIF et P-LANG vouvoient, car elles sont neutres « comme une pub »."""
+    """La v2 tutoie (« ma fille ») ; seules les phrases neutres « comme une pub » peuvent vouvoyer."""
     vouvoiement = re.compile(r"\b(vous|votre|vos|tapez)\b", re.IGNORECASE)
-    neutres = {"P-VERIF", "P-LANG", "P-ATTENTE", "P-SORTIE"}
+    neutres = {"P-LANG", "P-ATTENTE", "P-SORTIE"}
     textes = [(f.id, f.texte_fr) for f in base.fiches.values()]
     textes += [(p.code, p.texte_fr) for p in base.phrases.values() if p.code not in neutres]
     assert [code for code, texte in textes if vouvoiement.search(texte)] == []
@@ -130,8 +130,9 @@ def test_l_age_est_demande_avant_a01_et_seulement_a01(base):
     assert base.phrases["P-AGE"].menu == {"1": "oui", "2": "non"}
 
 
-def test_les_20_phrases_du_parcours_sont_la(base):
-    assert set(CODES_PHRASES) == set(base.phrases) and len(base.phrases) == 20
+def test_les_19_phrases_du_parcours_sont_la(base):
+    """18 du script v2 (P-LANG en tête, P-VERIF retiré) + P-ATTENTE du serveur."""
+    assert set(CODES_PHRASES) == set(base.phrases) and len(base.phrases) == 19
 
 
 def test_phrases_mot_pour_mot_du_script_v2_de_la_locutrice(base):
@@ -142,8 +143,31 @@ def test_phrases_mot_pour_mot_du_script_v2_de_la_locutrice(base):
 
 
 def test_choix_de_la_langue_en_codes_iso(base):
-    assert base.phrases["P-LANG"].menu == {"1": "fr", "2": "dyu", "3": "bci"}
-    assert base.phrases["P-VERIF"].menu == {"1": "oui"}
+    """P-LANG ouvre l'appel : 0 français, 1 dioula ; P-VERIF n'existe plus."""
+    assert base.phrases["P-LANG"].menu == {"0": "fr", "1": "dyu"}
+    assert "P-VERIF" not in base.phrases
+    assert base.phrases["P-LANG"].audio_dioula == "audio/commun/P-LANG.mp3"   # un seul audio, bilingue
+
+
+def test_le_menu_de_langue_est_discret(base):
+    """Si le mari entend le début du rappel : ni « Tantie » ni « violence »."""
+    texte = base.phrases["P-LANG"].texte_fr.lower()
+    assert texte == "pour parler en français, tape 0. pour parler en dioula, tape 1."
+    assert "tantie" not in texte and "violence" not in texte
+
+
+def test_le_script_v2_et_phrases_yaml_concordent():
+    """Le script v2 commence par P-LANG, sans P-VERIF, et import_fiches.py redonne le même phrases.yaml."""
+    from scripts import import_fiches
+    script = import_fiches.SOURCE_SCRIPT.read_text(encoding="utf-8")
+    assert "P-VERIF" not in script
+    lues = import_fiches.lire_phrases_script()
+    assert lues[0]["code"] == "P-LANG"
+    fichier = yaml.safe_load(import_fiches.FICHIER_PHRASES.read_text(encoding="utf-8"))["phrases"]
+    attendu = [p["code"] for p in [*lues, *import_fiches.PHRASES_SERVEUR]]
+    assert [p["code"] for p in fichier] == attendu
+    p_lang = next(p for p in lues if p["code"] == "P-LANG")
+    assert p_lang["texte_fr"] == fichier[0]["texte_fr"] and p_lang["ton"] == fichier[0]["ton"]
 
 
 def test_menu_de_secours_p_inc_2(base):
@@ -182,7 +206,14 @@ def test_chemins_audio_suivent_le_rangement_du_serveur(base):
         assert f.audio_dioula == f"audio/dyu/{f.id}.mp3"
         assert f.audio_fr == f"audio/fr/{f.id}.mp3"
     for p in base.phrases.values():
-        assert p.audio_dioula == f"audio/dyu/{p.code}.mp3"
+        dossier = "commun" if p.code == "P-LANG" else "dyu"   # P-LANG : un seul audio, bilingue
+        assert p.audio_dioula == f"audio/{dossier}/{p.code}.mp3"
+
+
+def test_seul_le_menu_de_langue_peut_donner_un_autre_sens_au_0(base):
+    for p in base.phrases.values():
+        if "0" in p.menu and p.code != "P-LANG":
+            assert p.menu["0"] == "transfert", p.code
 
 
 # ---------------------------------------------------------------- fiches cassées : le chargement doit refuser

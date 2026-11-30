@@ -1,8 +1,11 @@
 """Parcours d'un appel : le serveur garde le début, puis le moteur du rôle 2 pilote.
 
 Ce que ce fichier garde (rôle 1) :
-- le rappel neutre P-VERIF (si quelqu'un d'autre décroche : P-SORTIE et fin) ;
-- le choix de la langue P-LANG (1 français, 2 dioula, 3 baoulé : touches seulement) ;
+- le choix de la langue P-LANG, tout de suite au rappel (audio bilingue, sans « Tantie ») :
+  0 français, 1 dioula ; 9 danger et # sortie rapide restent valables ; autre touche : P-LANG
+  rejoué ; pas de réponse : P-LANG rejoué une fois, puis dioula par défaut ;
+- la langue de l'appel : chaque audio est lu dans la langue choisie, sans repli sur une autre
+  (s'il manque : sous-titre et bandeau « audio … à venir ») ;
 - l'envoi du transfert à la console, et l'effacement de l'appel à la fin.
 Ensuite, le moteur (IA/moteur) décide de tout : touches 9, 0, #, question du danger,
 confirmation P-CONF, âge P-AGE, fiches, escalade, résumé consenti (voir moteur/moteur.py).
@@ -18,20 +21,23 @@ from dataclasses import dataclass, field
 from moteur.modeles import Decision, EtatAppel
 
 from . import config, console
-from .content import LANGS, audio_for, text_for
+from .content import LANGS, audio_commun, text_for
 from .tantie import MOTEUR
 
 log = logging.getLogger("allo.calls")
 
-LANGUES_DU_MENU = MOTEUR.base.phrases["P-LANG"].menu   # {"1": "fr", "2": "dyu", "3": "bci"}
+LANGUES_DU_MENU = MOTEUR.base.phrases["P-LANG"].menu   # {"0": "fr", "1": "dyu"}
+LANGUE_PAR_DEFAUT = "dyu"     # sans choix (délai, touche 9 dans le menu) : dioula
+TOUCHE_DANGER, TOUCHE_SORTIE = "9", "#"
 
 
 @dataclass
 class Call:
     id: str
-    state: str = "VERIF"       # VERIF, LANG, puis l'étape du moteur, puis ENDED
-    lang: str = "fr"
-    etat: EtatAppel = field(default_factory=lambda: MOTEUR.nouvel_appel("fr"))
+    state: str = "LANG"        # LANG (choix de la langue), puis l'étape du moteur, puis ENDED
+    lang: str = LANGUE_PAR_DEFAUT
+    relances_lang: int = 0     # P-LANG rejoué une fois après un silence
+    etat: EtatAppel = field(default_factory=lambda: MOTEUR.nouvel_appel(LANGUE_PAR_DEFAUT))
     last_seen: float = field(default_factory=time.time)
 
 
@@ -56,17 +62,15 @@ class Reply:
         self.attend: str | None = None      # « touche » ou « parole » : le simulateur lance le délai
         self.delai_s: float | None = None
 
-    def say(self, code: str) -> "Reply":
-        """Une phrase jouée par le serveur lui-même (P-VERIF, P-LANG, P-SORTIE)."""
-        url, played = audio_for(code, self.call.lang)
+    def menu_langue(self) -> "Reply":
+        """P-LANG : un seul audio bilingue (audio/commun/), joué avant le choix. Puis le délai de 8 s."""
+        url = audio_commun("P-LANG")
         bandeaux = []
         if url is None:
-            self.events.append(f"Audio {code} pas encore enregistré : sous-titre seul")
-            bandeaux = [f"audio {LANGS[self.call.lang]} à venir"]
-        elif played != self.call.lang:
-            self.events.append(f"Audio {code} pas encore enregistré en {LANGS[self.call.lang]} : version française jouée")
-            bandeaux = [f"audio {LANGS[self.call.lang]} à venir"]
-        self.play.append({"code": code, "url": url, "text": text_for(code), "bandeaux": bandeaux})
+            self.events.append("Audio P-LANG pas encore enregistré : sous-titre seul")
+            bandeaux = ["audio à venir"]
+        self.play.append({"code": "P-LANG", "url": url, "text": text_for("P-LANG"), "bandeaux": bandeaux})
+        self.attend, self.delai_s = "touche", MOTEUR.delai_s
         return self
 
     def decision(self, d: Decision) -> "Reply":
@@ -79,13 +83,14 @@ class Reply:
                 if e.est_demo_non_relue:
                     self.events.append(f"Fiche {e.code} lue — FICHE DE DÉMONSTRATION, non relue par un juriste")
                 self.events.append(f"Source : {e.source}")
-            if e.audio_manquant:
-                joue = "version française jouée" if e.audio else "sous-titre seul"
-                self.events.append(f"Audio {e.code} pas encore enregistré en {LANGS[call.lang]} : {joue}")
-            self.play.append({"code": e.code, "url": f"/audio/{e.audio}" if e.audio else None,
+            # Uniquement l'audio de la langue choisie : le moteur propose le français en repli, on le refuse.
+            url = f"/audio/{e.audio}" if e.audio and e.langue_audio == call.lang else None
+            if url is None:
+                self.events.append(f"Audio {e.code} pas encore enregistré en {LANGS[call.lang]} : sous-titre seul")
+            self.play.append({"code": e.code, "url": url,
                               "text": e.sous_titre_dioula_fr or e.sous_titre_fr, "bandeaux": e.bandeaux})
         self.attend, self.delai_s = d.attend, d.delai_s
-        if call.state not in ("VERIF", "LANG"):
+        if call.state != "LANG":
             call.state = call.etat.etape
         if d.transfert is not None:
             n = console.publish(d.transfert)
@@ -111,9 +116,21 @@ def start_call() -> dict:
     CALLS[call.id] = call
     log.info("appel démarré")
     r = Reply(call)
-    r.events.append("Rappel : vérification neutre que c'est bien la bonne personne")
-    r.say("P-VERIF")
-    return r.to_dict()
+    r.events.append("Rappel depuis un numéro neutre : d'abord le choix de la langue")
+    return r.menu_langue().to_dict()
+
+
+def _fixer_langue(call: Call, langue: str) -> None:
+    """La langue de tout l'appel : passée au moteur (audios, résumé de la console)."""
+    call.lang = langue
+    call.etat.langue = langue
+    call.state = "MOTEUR"
+
+
+def _accueil(r: Reply, langue: str, motif: str) -> Reply:
+    _fixer_langue(r.call, langue)
+    r.events.append(motif)
+    return r.decision(MOTEUR.accueil(r.call.etat))
 
 
 def _end(r: Reply) -> None:
@@ -131,29 +148,15 @@ def press_key(call_id: str, key: str) -> dict | None:
     call.last_seen = time.time()
     r = Reply(call)
     r.events.append(f"Touche {key}")
-    s = call.state
-
-    if s == "VERIF" and key != "9":
-        if key == "1":
-            call.state = "LANG"
-            r.say("P-LANG")
-        else:
-            r.events.append("Ce n'est peut-être pas la bonne personne : phrase neutre et fin")
-            r.say("P-SORTIE")
-            _end(r)
-        return r.to_dict()
-
-    if s == "LANG" and key in LANGUES_DU_MENU:
-        call.lang = LANGUES_DU_MENU[key]
-        call.etat.langue = call.lang
-        r.events.append(f"Langue choisie : {LANGS[call.lang]}")
-        call.state = "MOTEUR"
-        if call.lang == "bci":
-            r.events.append("Baoulé (PRÉVU) : menu à touches, pas de reconnaissance vocale")
-        return r.decision(MOTEUR.accueil(call.etat, menu_a_touches=call.lang == "bci")).to_dict()
-    if s == "LANG" and key not in ("0", "9", "#"):
-        r.say("P-LANG")
-        return r.to_dict()
+    if call.state == "LANG":
+        if key in LANGUES_DU_MENU:                 # 0 français, 1 dioula (ici, 0 n'est pas la conseillère)
+            langue = LANGUES_DU_MENU[key]
+            return _accueil(r, langue, f"Langue choisie : {LANGS[langue]}").to_dict()
+        if key == TOUCHE_DANGER:                   # le danger d'abord : transfert urgent, en dioula
+            _fixer_langue(call, LANGUE_PAR_DEFAUT)
+        elif key != TOUCHE_SORTIE:                 # 2 à 8, * : on rejoue le menu
+            call.relances_lang = 0
+            return r.menu_langue().to_dict()
 
     if key == "9":
         r.events.append("DANGER : transfert urgent proposé immédiatement")
@@ -167,7 +170,7 @@ def handle_text(call_id: str, text: str, source: str = "voix") -> dict | None:
         return None
     call.last_seen = time.time()
     r = Reply(call)
-    if call.state in ("VERIF", "LANG"):
+    if call.state == "LANG":
         r.events.append("Message ignoré à cette étape : utiliser les touches")
         return r.to_dict()
     if text:
@@ -196,8 +199,12 @@ def handle_timeout(call_id: str) -> dict | None:
         return None
     call.last_seen = time.time()
     r = Reply(call)
-    if call.state in ("VERIF", "LANG"):
-        return r.to_dict()   # pas de délai avant que la femme soit identifiée et ait choisi sa langue
+    if call.state == "LANG":
+        if call.relances_lang == 0:
+            call.relances_lang = 1
+            r.events.append("Pas de réponse : le choix de la langue est rejoué une fois")
+            return r.menu_langue().to_dict()
+        return _accueil(r, LANGUE_PAR_DEFAUT, "Pas de réponse : dioula par défaut").to_dict()
     r.events.append("Pas de réponse pendant le délai")
     return r.decision(MOTEUR.on_timeout(call.etat)).to_dict()
 

@@ -100,8 +100,7 @@ MOTS_CLES_AJOUTES = {
 # Touches proposées par les phrases (le texte dit « Tape 1 pour oui, 2 pour non », etc.).
 MENU_OUI_NON = {"1": "oui", "2": "non"}
 MENUS_PHRASES = {
-    "P-VERIF": {"1": "oui"},
-    "P-LANG": {"1": "fr", "2": "dyu", "3": "bci"},
+    "P-LANG": {"0": "fr", "1": "dyu"},   # ici, 0 n'est pas la conseillère
     "P-CONF-J01": MENU_OUI_NON,
     "P-CONF-J04": MENU_OUI_NON,
     "P-CONF-A01": MENU_OUI_NON,
@@ -111,13 +110,13 @@ MENUS_PHRASES = {
     "P-INC-2": {"1": "J-01", "2": "J-04", "3": "A-01", "0": "transfert"},
 }
 
-# Deux phrases du serveur (rôle 1), qui ne sont pas dans le script de maman : texte d'Ariel,
-# audio français seulement (joué avant le choix de la langue, ou pendant la recherche).
+# Une phrase du serveur (rôle 1), qui n'est pas dans le script de maman : texte d'Ariel,
+# audio français seulement (joué pendant la recherche).
 PHRASES_SERVEUR = [
-    {"code": "P-LANG", "ton": None,
-     "texte_fr": "Pour le français, tapez 1. Pour le dioula, tapez 2. Pour le baoulé, tapez 3."},
     {"code": "P-ATTENTE", "ton": None, "texte_fr": "Je cherche pour vous, un petit instant."},
 ]
+# Audios qui ne dépendent pas de la langue (P-LANG est bilingue) : audio/commun/<CODE>.mp3.
+AUDIOS_COMMUNS = {"P-LANG"}
 
 ENTETE_FICHE = """\
 # Fiche Allô Tantie, créée par scripts/import_fiches.py (textes : script v2 ; mots-clés : fiches_demo.json).
@@ -127,7 +126,8 @@ ENTETE_FICHE = """\
 
 ENTETE_PHRASES = """\
 # Phrases du parcours d'Allô Tantie, reprises MOT POUR MOT de la version 2 du script de la locutrice
-# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-LANG et P-ATTENTE (serveur).
+# (script_voix_maman_demo_v2.txt) par scripts/import_fiches.py, plus P-ATTENTE (serveur).
+# P-LANG (en tête) est bilingue : un seul audio, audio/commun/P-LANG.mp3.
 # texte_fr : ce que la locutrice a reçu à dire (sert au moteur et au sous-titre).
 # sous_titre_dioula_fr : à remplir après l'enregistrement, avec ce qu'elle a VRAIMENT dit.
 # menu : les touches que la phrase annonce.
@@ -236,7 +236,7 @@ def main() -> None:
             "code": p["code"],
             "texte_fr": p["texte_fr"],
             "ton": p["ton"],
-            "audio_dioula": f"audio/dyu/{p['code']}.mp3",
+            "audio_dioula": f"audio/{'commun' if p['code'] in AUDIOS_COMMUNS else 'dyu'}/{p['code']}.mp3",
             "sous_titre_dioula_fr": None,
             "menu": MENUS_PHRASES.get(p["code"], {}),
         }

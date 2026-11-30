@@ -1,13 +1,14 @@
 """Joue les 5 scènes de la démo contre le serveur EN MARCHE, comme le simulateur du navigateur.
 
-Pour chaque scène : décrocher, taper 1 (c'est bien elle), 2 (dioula), écrire la question dans le
-champ texte, puis répondre aux questions de Tantie selon le rôle de la scène. En même temps, le
-script écoute la console de l'écoutante (flux /console/stream) et vérifie que chaque JSON de
-transfert y arrive bien. Sert à répéter, et à vérifier le conteneur Docker.
+Pour chaque scène : décrocher, choisir la langue au menu P-LANG (0 français, 1 dioula), écrire la
+question dans le champ texte, puis répondre aux questions de Tantie selon le rôle de la scène. En
+même temps, le script écoute la console de l'écoutante (flux /console/stream) et vérifie que chaque
+JSON de transfert y arrive bien, avec la bonne langue. Sert à répéter, et à vérifier le conteneur Docker.
 
 Usage :
-    python scripts/jouer_scenes.py                      # serveur sur http://localhost:8000
-    python scripts/jouer_scenes.py http://localhost:8000
+    python scripts/jouer_scenes.py                      # serveur sur http://localhost:8000, en dioula
+    python scripts/jouer_scenes.py http://localhost:8000 --langue fr
+    python scripts/jouer_scenes.py http://localhost:8001 --langue dyu --scene 1
 Le jeton de la console est lu dans le .env (ALLO_CONSOLE_TOKEN). Code de sortie : 0 si tout va bien.
 """
 from __future__ import annotations
@@ -102,14 +103,17 @@ def montrer(r: dict) -> None:
         print(f"           « {p['text'][:110]}{'…' if len(p['text']) > 110 else ''} »")
 
 
-def jouer(base: str, scene: dict) -> tuple[list[str], dict | None]:
+TOUCHE_LANGUE = {"fr": "0", "dyu": "1"}       # menu P-LANG
+LANGUE_CONSOLE = {"fr": "fr", "dyu": "dioula"}  # champ « langue » du JSON de transfert
+
+
+def jouer(base: str, scene: dict, langue: str) -> tuple[list[str], dict | None]:
     r = appeler(base, "/call/start")
     cid = r["call_id"]
     montrer(r)
-    for touche in ("1", "2"):   # c'est bien elle ; dioula
-        print(f"  Femme tape {touche}")
-        r = appeler(base, f"/call/{cid}/key", {"key": touche})
-        montrer(r)
+    print(f"  Femme tape {TOUCHE_LANGUE[langue]} ({langue})")
+    r = appeler(base, f"/call/{cid}/key", {"key": TOUCHE_LANGUE[langue]})
+    montrer(r)
     touches = list(scene.get("touches_apres_fiche", ["0"]))
     action = ("texte", scene["question"])
     for _ in range(15):
@@ -132,6 +136,8 @@ def jouer(base: str, scene: dict) -> tuple[list[str], dict | None]:
         ecarts.append(f"fiches {t['fiches_donnees']} au lieu de {scene['fiches']}")
     if t["priorite_suggeree"] != scene["priorite"]:
         ecarts.append(f"priorité {t['priorite_suggeree']} au lieu de {scene['priorite']}")
+    if t["langue"] != LANGUE_CONSOLE[langue]:
+        ecarts.append(f"langue {t['langue']} au lieu de {LANGUE_CONSOLE[langue]}")
     urgent = "P-TRF-URG" in [p["code"] for p in r["play"]]
     if (scene["fin"] == "transfert_urgent") != urgent:
         ecarts.append(f"fin attendue {scene['fin']}")
@@ -140,7 +146,13 @@ def jouer(base: str, scene: dict) -> tuple[list[str], dict | None]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    base = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000").rstrip("/")
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("base", nargs="?", default="http://localhost:8000")
+    parser.add_argument("--langue", choices=sorted(TOUCHE_LANGUE), default="dyu")
+    parser.add_argument("--scene", type=int, choices=range(1, len(SCENES) + 1), help="une seule scène (1 à 5)")
+    args = parser.parse_args()
+    base = args.base.rstrip("/")
     debut = time.time()
     while True:   # le serveur répond, et le modèle e5 est chargé (sinon : mots-clés seulement)
         try:
@@ -161,8 +173,10 @@ def main() -> int:
 
     bilans = []
     for i, scene in enumerate(SCENES, start=1):
-        print(f"=== Scène {i} : {scene['titre']}")
-        ecarts, transfert = jouer(base, scene)
+        if args.scene and i != args.scene:
+            continue
+        print(f"=== Scène {i} ({args.langue}) : {scene['titre']}")
+        ecarts, transfert = jouer(base, scene, args.langue)
         time.sleep(2.5)   # la console bat toutes les secondes (voir BATTEMENT_S dans server/main.py)
         if transfert is not None and transfert not in recus:
             ecarts.append("JSON pas reçu par la console")

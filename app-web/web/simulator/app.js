@@ -5,7 +5,7 @@ const player = $("player");
 let callId = null, queue = [], startedAt = null, timerHandle = null;
 let callState = null, callLang = "fr", recorder = null, chunks = [], stream = null;
 let attend = null, delai = null, silence = null;   // ce que Tantie attend, et le délai avant de reposer la question
-const SANS_QUESTION = ["VERIF", "LANG", "ENDED"];   // avant le choix de la langue : touches seulement
+const SANS_QUESTION = ["LANG", "ENDED"];   // avant le choix de la langue : touches seulement
 
 function updateMic() {
   const on = Boolean(callId) && !SANS_QUESTION.includes(callState);

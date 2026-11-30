@@ -41,48 +41,90 @@ def codes(reply):
     return [p["code"] for p in reply["play"]]
 
 
-def en_ligne(langue="1"):
-    """Un appel vérifié (1), langue choisie (1 français, 2 dioula) : Tantie attend la question."""
+def timeout(cid):
+    return client.post(f"/call/{cid}/timeout").json()
+
+
+def en_ligne(langue="0"):
+    """Langue choisie (0 français, 1 dioula) : Tantie attend la question."""
     cid = start()["call_id"]
-    key(cid, "1")
     key(cid, langue)
     return cid
 
 
-# --- Début d'appel : gardé par le serveur ------------------------------------------------
+# --- Début d'appel : le menu de langue, gardé par le serveur -------------------------------
 
 def test_health():
     r = client.get("/health").json()
     assert r["status"] == "ok" and r["mode"] == "demo"
-    assert r["fiches"] == 6 and r["messages"] == 20 and r["selection"] == "mots_cles"
+    assert r["fiches"] == 6 and r["messages"] == 19 and r["selection"] == "mots_cles"
 
 
-def test_rappel_commence_par_verification_neutre():
+def test_rappel_commence_par_le_menu_de_langue_bilingue_et_discret():
     r = start()
-    assert codes(r) == ["P-VERIF"]
-    assert "Tantie" not in r["play"][0]["text"]  # le mari qui décroche n'entend pas « Tantie »
+    assert codes(r) == ["P-LANG"] and r["state"] == "LANG"
+    p = r["play"][0]
+    assert p["url"] == "/audio/commun/P-LANG.mp3" and p["bandeaux"] == []
+    assert p["text"] == "Pour parler en français, tape 0. Pour parler en dioula, tape 1."
+    assert "tantie" not in p["text"].lower() and "violence" not in p["text"].lower()
+    assert r["attend"] == "touche" and r["delai_s"] == 8     # le simulateur lance le délai de 8 s
 
 
-def test_mauvaise_personne_phrase_neutre_et_fin():
-    r = start()
-    r2 = key(r["call_id"], "5")
-    assert codes(r2) == ["P-SORTIE"] and r2["ended"]
-    assert client.post(f"/call/{r['call_id']}/key", json={"key": "1"}).status_code == 404  # appel effacé
+def test_touche_0_francais_et_pas_la_conseillere():
+    r = key(start()["call_id"], "0")
+    assert codes(r) == ["P-ACC-1"] and r["lang"] == "fr" and r["transfer"] is None and not r["ended"]
+    assert r["play"][0]["url"] == "/audio/fr/P-ACC-1.wav" and r["play"][0]["bandeaux"] == []
 
 
-def test_choix_du_dioula_puis_accueil_avec_repli_francais():
-    cid = start()["call_id"]
-    assert codes(key(cid, "1")) == ["P-LANG"]
-    r = key(cid, "2")
+def test_touche_1_dioula_avec_l_audio_de_maman():
+    r = key(start()["call_id"], "1")
     assert codes(r) == ["P-ACC-1"] and r["lang"] == "dyu"
-    assert r["play"][0]["url"] == "/audio/fr/P-ACC-1.wav"          # audio dioula pas encore enregistré
-    assert r["play"][0]["bandeaux"] == ["audio dioula à venir"]
+    assert r["play"][0]["url"] == "/audio/dyu/P-ACC-1.mp3" and r["play"][0]["bandeaux"] == []
 
 
-def test_baoule_menu_a_touches():
+def test_dioula_audio_manquant_sous_titre_sans_basculer_en_francais():
+    cid = en_ligne("1")
+    r = texte(cid, "Mon mari me frappe")
+    p = r["play"][0]
+    assert p["code"] == "P-CONF-J01" and p["url"] is None          # pas de dyu/P-CONF-J01 : pas de français
+    assert p["bandeaux"] == ["audio dioula à venir"] and p["text"]  # le sous-titre reste
+
+
+def test_touche_9_dans_le_menu_danger_en_dioula():
+    r = key(start()["call_id"], "9")
+    assert codes(r) == ["U-01", "P-TRF-URG"] and r["ended"] and r["lang"] == "dyu"
+    assert r["transfer"]["priorite_suggeree"] == "urgente" and r["transfer"]["langue"] == "dioula"
+
+
+def test_touche_diese_dans_le_menu_sortie_rapide():
+    r = key(start()["call_id"], "#")
+    assert codes(r) == ["P-SORTIE"] and r["ended"] and r["transfer"] is None
+
+
+def test_autre_touche_rejoue_le_menu_de_langue():
     cid = start()["call_id"]
-    key(cid, "1")
-    assert codes(key(cid, "3")) == ["P-ACC-1", "P-INC-2"]
+    for k in "2345678*":
+        r = key(cid, k)
+        assert codes(r) == ["P-LANG"] and r["state"] == "LANG", k
+    assert key(cid, "0")["lang"] == "fr"   # le menu marche toujours après
+
+
+def test_pas_de_reponse_menu_rejoue_une_fois_puis_dioula_par_defaut():
+    cid = start()["call_id"]
+    r = timeout(cid)
+    assert codes(r) == ["P-LANG"] and r["state"] == "LANG" and r["attend"] == "touche"
+    r = timeout(cid)
+    assert codes(r) == ["P-ACC-1"] and r["lang"] == "dyu"
+    assert "Pas de réponse : dioula par défaut" in r["events"]
+
+
+def test_la_langue_choisie_est_dans_le_resume_de_la_console():
+    for touche, langue, nom in (("0", "fr", "français"), ("1", "dioula", "dioula")):
+        cid = en_ligne(touche)
+        key(cid, "0")                    # conseillère
+        t = key(cid, "1")["transfer"]    # accord pour le résumé
+        assert t["langue"] == langue and f"Langue de l'appel : {nom}." in t["resume"]
+        assert valider_transfert(t) == []
 
 
 def test_pas_de_raccourci_1_2_3_juste_apres_l_accueil():
@@ -110,7 +152,7 @@ def test_mariage_force_l_age_est_demande_avant_la_fiche():
 
 
 def test_touche_9_transfert_urgent_sans_resume():
-    cid = en_ligne("2")
+    cid = en_ligne("1")
     r = key(cid, "9")
     assert codes(r) == ["U-01", "P-TRF-URG"] and r["ended"]
     assert r["transfer"]["priorite_suggeree"] == "urgente" and r["transfer"]["resume"] is None
@@ -152,11 +194,6 @@ def test_delai_on_repose_la_question_puis_conseillere():
     assert codes(r) == ["P-CONF-J01"] and r["attend"] == "touche" and r["delai_s"] == 8
     r = client.post(f"/call/{cid}/timeout").json()
     assert codes(r) == ["P-TRF-1"] and r["transfer"]["resume"] is None
-
-
-def test_pas_de_delai_avant_le_choix_de_la_langue():
-    cid = start()["call_id"]
-    assert codes(client.post(f"/call/{cid}/timeout").json()) == []
 
 
 def test_texte_ignore_avant_le_choix_de_la_langue():
@@ -239,7 +276,7 @@ def test_voix_en_dioula_menu_a_touches_sans_transcription(monkeypatch):
     def interdit(path, lang="fr"):
         raise AssertionError("pas de reconnaissance du dioula")
     monkeypatch.setattr(engine, "transcribe", interdit)
-    cid = en_ligne("2")
+    cid = en_ligne("1")
     r = client.post(f"/call/{cid}/audio", files={"audio": ("q.webm", b"faux-audio", "audio/webm")}).json()
     assert codes(r) == ["P-INC-2"]
 

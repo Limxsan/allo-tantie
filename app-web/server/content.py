@@ -2,7 +2,8 @@
 
 Les textes viennent d'une seule source, les données du moteur (IA/data, version 2 du script).
 """
-from moteur.audio import trouver_audio
+from moteur.audio import EXTENSIONS
+from moteur.donnees import MOTIF_CODE_PHRASE
 
 from . import config
 from .tantie import MOTEUR
@@ -13,10 +14,14 @@ PROMPTS = {code: p.texte_fr for code, p in MOTEUR.base.phrases.items()}
 FICHES = MOTEUR.base.fiches
 
 
-def audio_for(code: str, lang: str) -> tuple[str | None, str | None]:
-    """Renvoie (url, langue réellement jouée). Repli sur le français si l'audio de la langue manque."""
-    chemin, langue_jouee = trouver_audio(code, lang, config.AUDIO_DIR)
-    return (f"/audio/{chemin}" if chemin else None), langue_jouee
+def audio_commun(code: str) -> str | None:
+    """URL d'un audio qui ne dépend pas de la langue (P-LANG, bilingue) : audio/commun/<CODE>.mp3."""
+    if not MOTIF_CODE_PHRASE.match(code):   # impossible de sortir du dossier audio
+        return None
+    for extension in EXTENSIONS:
+        if (config.AUDIO_DIR / "commun" / f"{code}{extension}").is_file():
+            return f"/audio/commun/{code}{extension}"
+    return None
 
 
 def text_for(code: str) -> str:
