@@ -22,9 +22,9 @@ import traceback
 from .donnees import ErreurDonnees
 
 MASQUE = "[masqué]"
-MASQUE_NUMERO = "[numéro masqué]"
+MASQUEMOTIF_NUMERO = "[numéro masqué]"
 
-_NUMERO = re.compile(r"\+?\d(?:[\s.\-]?\d){5,}")
+MOTIF_NUMERO = re.compile(r"\+?\d(?:[\s.\-]?\d){5,}")
 _JETON_SUR = re.compile(
     r"^(?:[A-Z]-\d{2}|P-[A-Z0-9]+(?:-[A-Z0-9]+)*|S-\d{3}"
     r"|demo|production|fr|dioula|embeddings|mots_cles|urgente|normale"
@@ -33,7 +33,7 @@ _JETON_SUR = re.compile(
 
 
 def masquer_numeros(texte: str) -> str:
-    return _NUMERO.sub(MASQUE_NUMERO, texte)
+    return MOTIF_NUMERO.sub(MASQUEMOTIF_NUMERO, texte)
 
 
 def _valeur_sure(valeur: object) -> object:
