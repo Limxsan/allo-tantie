@@ -69,7 +69,7 @@ def test_rappel_commence_par_le_menu_de_langue_francais_puis_dioula_de_maman():
     r = start()
     assert codes(r) == ["P-LANG", "P-LANG"] and r["state"] == "LANG"   # P-VERIF absent
     francais, dioula = r["play"]
-    assert francais["url"] == "/audio/fr/P-LANG.wav"            # « Si vous parlez français, tapez 1 »
+    assert francais["url"] == "/audio/fr/P-LANG.mp3"            # « Si vous voulez parler en français, tapez 1 » (voix humaine)
     assert dioula["url"] == "/audio/dyu/P-LANG.mp3"             # la vraie voix de maman, jouée après
     assert francais["text"] == "Si vous parlez français, tapez 1. Si vous voulez parler en dioula, tapez 2."
     assert dioula["text"] == "" and francais["bandeaux"] == []  # un seul sous-titre pour les deux
@@ -80,7 +80,7 @@ def test_rappel_commence_par_le_menu_de_langue_francais_puis_dioula_de_maman():
 def test_touche_1_francais():
     r = key(start()["call_id"], "1")
     assert codes(r) == ["P-ACC-1"] and r["lang"] == "fr" and r["transfer"] is None and not r["ended"]
-    assert r["play"][0]["url"] == "/audio/fr/P-ACC-1.wav" and r["play"][0]["bandeaux"] == []
+    assert r["play"][0]["url"] == "/audio/fr/P-ACC-1.mp3" and r["play"][0]["bandeaux"] == []
 
 
 def test_touche_2_dioula_avec_l_audio_de_maman():
@@ -95,9 +95,9 @@ def test_dioula_audio_de_maman_quand_il_existe_sinon_version_francaise():
     assert p["code"] == "P-CONF-J01" and p["url"] == "/audio/dyu/P-CONF-J01.mp3"   # enregistré par maman
     r = key(cid, "1")
     assert codes(r) == ["P-EMO-NEUTRE", "J-01"]
-    assert r["play"][0]["url"] == "/audio/fr/P-EMO-NEUTRE.wav"   # pas encore enregistré en dioula
+    assert r["play"][0]["url"] == "/audio/fr/P-EMO-NEUTRE.mp3"   # pas encore enregistré en dioula
     j01 = r["play"][1]
-    assert j01["url"] == "/audio/fr/J-01.wav"                   # pas encore en dioula : le français est joué
+    assert j01["url"] == "/audio/fr/J-01.mp3"                   # pas encore en dioula : le français est joué
     assert "audio dioula à venir" in j01["bandeaux"] and j01["text"]   # et c'est dit à l'écran
 
 
@@ -304,7 +304,7 @@ def test_voix_en_dioula_menu_a_touches_sans_transcription(monkeypatch):
     cid = en_ligne("2")
     r = client.post(f"/call/{cid}/audio", files={"audio": ("q.webm", b"faux-audio", "audio/webm")}).json()
     assert codes(r) == ["P-INC-2"] and visible(r)
-    assert r["play"][0]["url"] == "/audio/fr/P-INC-2.wav"   # pas encore en dioula : on entend le français
+    assert r["play"][0]["url"] == "/audio/fr/P-INC-2.mp3"   # pas encore en dioula : on entend le français
 
 
 def test_whisper_indisponible_menu_a_touches_et_audio_supprime(monkeypatch):
@@ -338,14 +338,14 @@ def test_audio_supprime_apres_traitement(monkeypatch):
 def test_voix_francaise_mon_mari_me_frappe_mene_a_j01(monkeypatch):
     cid = en_ligne("1")                               # touche 1 = français
     r = ask(monkeypatch, cid, "mon mari me frappe")
-    assert codes(r) == ["P-CONF-J01"] and r["play"][0]["url"] == "/audio/fr/P-CONF-J01.wav"
+    assert codes(r) == ["P-CONF-J01"] and r["play"][0]["url"] == "/audio/fr/P-CONF-J01.mp3"
     r = key(cid, "1")
-    assert codes(r) == ["P-EMO-NEUTRE", "J-01"] and r["play"][1]["url"] == "/audio/fr/J-01.wav"
+    assert codes(r) == ["P-EMO-NEUTRE", "J-01"] and r["play"][1]["url"] == "/audio/fr/J-01.mp3"
 
 
 def test_voix_hors_sujet_donne_une_relance(monkeypatch):
     r = ask(monkeypatch, en_ligne("1"), "comment on prépare la sauce graine")
-    assert codes(r) == ["P-INC-1"] and r["play"][0]["url"] == "/audio/fr/P-INC-1.wav"
+    assert codes(r) == ["P-INC-1"] and r["play"][0]["url"] == "/audio/fr/P-INC-1.mp3"
 
 
 def test_audio_vide_donne_p_inc_1_sans_appeler_whisper(monkeypatch):
