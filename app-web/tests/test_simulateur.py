@@ -58,8 +58,8 @@ def test_aucune_marque_de_telephone():
             assert "nokia" not in fichier.read_text(encoding="utf-8").lower(), fichier.name
 
 
-def test_l_ecran_du_telephone_ne_montre_ni_le_nom_du_service_ni_le_sujet():
-    """Si le mari regarde l'écran : un numéro neutre et « Service client », rien d'autre."""
+def test_l_ecran_du_telephone_ne_montre_pas_le_sujet():
+    """Si le mari regarde l'écran : un numéro neutre et « Tantie », jamais le sujet de l'appel."""
     texte = (SIMULATEUR / "telephone.js").read_text(encoding="utf-8").lower()
-    assert "tantie" not in texte and "violence" not in texte
-    assert "service client" in texte
+    assert "violence" not in texte
+    assert 'nom_rappel = "tantie"' in texte

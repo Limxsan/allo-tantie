@@ -4,13 +4,13 @@
 // - touches 0-9, *, # : les boutons .key (app.js envoie la touche au serveur pendant l'appel) ;
 // - décrocher : le bouton #answer d'app.js (démarre l'appel du serveur) ;
 // - raccrocher : le bouton #hangup d'app.js (efface l'appel côté serveur).
-// L'écran ne montre que ce qu'un vrai téléphone afficherait : un numéro neutre, « Service client ».
+// L'écran ne montre que ce qu'un vrai téléphone afficherait : un numéro neutre, « Tantie ».
 "use strict";
 
 (() => {
   const URL_CONSOLE = "/console/";                 // console de l'écoutante (rôle 3) : à changer ici si besoin
   const NUMERO_RAPPEL = "+225 00 00 00 00 00";     // numéro neutre et FICTIF du rappel
-  const NOM_RAPPEL = "Service client";
+  const NOM_RAPPEL = "Tantie";
 
   const $ = (id) => document.getElementById(id);
   const ecran = $("ecran-contenu");
