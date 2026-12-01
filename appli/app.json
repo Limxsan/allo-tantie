@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Allô Tantie",
+    "slug": "allo-tantie",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF6E6"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.safaga.allotantie"
+    },
+    "android": {
+      "package": "com.safaga.allotantie",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFF6E6"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allô Tantie utilise le micro pour enregistrer votre message vocal dans la conversation avec Tantie. L’enregistrement reste sur votre téléphone."
+        }
+      ],
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allô Tantie utilise votre position en direct uniquement pendant une alerte, pour la partager avec votre personne de confiance. Elle n’est jamais stockée sur un serveur."
+        }
+      ]
+    ]
+  }
+}

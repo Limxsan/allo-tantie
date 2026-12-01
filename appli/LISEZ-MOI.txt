@@ -1,0 +1,51 @@
+ALLO TANTIE – app alignée sur la maquette (prototype HTML)
+
+Palette orange / vert / crème / rouge · navigation 4 onglets
+(Accueil, Droits, Aide, Moi) · sortie rapide multi-écrans
+(météo, sport, cycle, recettes) · alerte 1308 + SMS/WhatsApp.
+
+AVANT DE COMMENCER
+  - Node.js LTS (22+) : https://nodejs.org
+  - Expo Go sur le téléphone
+  - Même Wi-Fi que l’ordinateur
+
+1) LANCER L’APP
+  Double-cliquer sur Lancer.bat, scanner le QR avec Expo Go.
+  Si connexion difficile : Lancer-tunnel.bat
+
+2) CHAT AVEC TANTIE (IA)
+  Sans serveur : réponses de secours locales.
+  Avec serveur Anthropic :
+    a. Clé API sur https://console.anthropic.com
+    b. Lancer-serveur.bat → renseigner server/.env
+    c. Laisser le serveur ouvert en plus de l’app
+  config.js : SERVER_URL si tunnel ou prod.
+
+3) MESSAGE VOCAL
+  Micro → enregistrement → envoi dans le chat.
+  Tantie ne transcrit pas encore la voix : elle invite à écrire ou appeler le 1308.
+
+4) LECTURE À VOIX HAUTE
+  Bouton « Écouter » sous chaque réponse. Option auto si on démarre au micro.
+
+5) CODE PIN
+  Premier lancement : choix du code 4 chiffres.
+  Paramètres (icône engrenage, en haut à gauche) → Changer mon code. Verrouillage auto en quittant l’app.
+
+6) PERSONNE DE CONFIANCE + ALERTE
+  Moi → prénom + numéro.
+  Bouton rouge « Je suis en danger » → Appeler 1308 ou SMS/WhatsApp avec position.
+
+7) SORTIE
+  Petite icône de sortie discrète, fixe en haut à droite de tous les écrans (bandeau fixe : le contenu ne passe jamais dessous ; même sur le code).
+  Elle affiche une fausse appli (météo / sport / cycle / recettes, au choix
+  dans Paramètres). Aucun retour direct vers l'app : quitter cette page = sortir de
+  l'app (retour Android ou changement d'appli), puis le code est redemandé.
+
+8) BOUTON D'URGENCE
+  Accueil : grand bouton rouge « Je suis en danger » en haut, puis « Parler à Tantie ».
+  Autres écrans : bouton rond « SOS » flottant. On peut le déplacer avec le
+  doigt ; il s'aimante au bord gauche ou droit. Un simple appui ouvre l'écran
+  d'urgence (aucun appel n'est lancé sans second appui).
+
+Modifier : éditer App.js, enregistrer, Expo recharge.
